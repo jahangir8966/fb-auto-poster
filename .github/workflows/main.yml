@@ -2,14 +2,13 @@ name: Daily 7 Auto Posts
 
 on:
   schedule:
-    - cron: '0 2,4,6,8,10,12,14 * * *'
+    # দিন-রাত প্রতি ২ ঘণ্টা পর পর স্বয়ংক্রিয়ভাবে রান হবে
+    - cron: '0 */2 * * *'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,15 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install requests google-genai playwright
-          playwright install chromium
+          playwright install --with-deps chromium
 
       - name: Run Auto Poster
         run: python auto_poster.py
-
-      - name: Save updated topics.txt
-        run: |
-          git config --global user.name "AutoBot"
-          git config --global user.email "bot@example.com"
-          git add topics.txt
-          git commit -m "Update remaining topics" || exit 0
-          git push
