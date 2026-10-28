@@ -2,9 +2,8 @@ name: Daily 7 Auto Posts
 
 on:
   schedule:
-    # বাংলাদেশ সময় সকাল ৯টা থেকে রাত ৯টা পর্যন্ত প্রতি ২ ঘণ্টা পর পর (মোট ৭ বার) রান হবে
     - cron: '0 2,4,6,8,10,12,14 * * *'
-  workflow_dispatch: # এটি দিয়ে যেকোনো সময় বাটনে চাপ দিয়েও টেস্ট পোস্ট করা যাবে
+  workflow_dispatch:
 
 jobs:
   build:
