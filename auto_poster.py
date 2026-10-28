@@ -1,4 +1,5 @@
 import os
+import time
 import random
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -7,9 +8,9 @@ import requests
 from playwright.sync_api import sync_playwright
 from google import genai
 
-# ================= ১. কনফিগারেশন =================
+# ================= ১. কনফিগারেশন (আপনার কি এবং টোকেন বসানো আছে) =================
 GEMINI_API_KEY = "AQ.Ab8RN6Kc487wU_gLhaul88LYB4-qu_nLyEIIcCH2fp6IUF03AQ"
-FB_PAGE_ID = "1016136271582008"  # আপনার 'দৃষ্টিকোণ' পেজের আইডি[cite: 5]
+FB_PAGE_ID = "1016136271582008"
 FB_ACCESS_TOKEN = "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
 
 TOPICS_FILE = "topics.txt"
@@ -41,27 +42,27 @@ def fetch_latest_bd_politics_news():
     headlines = []
     try:
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
-        resp = requests.get(rss_url, headers=headers, timeout=12)
+        resp = requests.get(rss_url, headers=headers, timeout=15)
         if resp.status_code == 200:
             root = ET.fromstring(resp.content)
             for item in root.findall('.//item')[:8]:
-                title = item.find('title').text
-                if title:
-                    clean_t = title.rsplit(' - ', 1)[0]
+                title_elem = item.find('title')
+                if title_elem is not None and title_elem.text:
+                    clean_t = title_elem.text.rsplit(' - ', 1)[0]
                     headlines.append(clean_t)
     except Exception as e:
-        print(f"লাইভ নিউজ আনতে সমস্যা হয়েছে: {e}")
+        print(f"লাইভ নিউজ আনতে সমস্যা হয়েছে (বিকল্প টপিক ব্যবহার করা হবে): {e}")
         
     return headlines
 
 # ================= ৪. ফাইল থেকে টপিক রিড করা =================
 def get_saved_topic():
     if not os.path.exists(TOPICS_FILE):
-        return None
+        return "নতুন বাংলাদেশ বিনির্মাণ ও ইনসাফ কায়েমে দেশপ্রেমিক শক্তির ঐক্যবদ্ধ অবস্থান"
     with open(TOPICS_FILE, "r", encoding="utf-8") as file:
         lines = [line.strip() for line in file.readlines() if line.strip()]
     if not lines:
-        return None
+        return "পুরনো দখলদারিত্বের রাজনীতি বনাম ছাত্র-জনতার কাঙ্ক্ষিত রাষ্ট্র সংস্কার"
         
     current_line = lines[0]
     with open(TOPICS_FILE, "w", encoding="utf-8") as file:
@@ -72,20 +73,35 @@ def get_saved_topic():
         return current_line.split("|")[0].strip()
     return current_line
 
-# ================= ৫. বৈচিত্র্যময় ও কাউন্টার-লজিক পোস্ট তৈরি =================
-def generate_dynamic_post():
+# ================= ৫. জেমিনি এপিআই কল (সার্ভার ডাউন থাকলে অটো রিট্রাই) =================
+def call_gemini_safely(prompt):
     client = genai.Client(api_key=GEMINI_API_KEY)
-    live_news = fetch_latest_bd_politics_news()
-    saved_topic = get_saved_topic()
+    models_to_try = ['gemini-2.5-flash', 'gemini-2.0-flash']
     
-    # ৭০% ক্ষেত্রে আজকের লাইভ নিউজ নিয়ে লিখবে, ৩০% ক্ষেত্রে ফাইলের টপিক নেবে
-    use_live_news = (len(live_news) > 0) and (random.random() < 0.7 or not saved_topic)
+    for model_name in models_to_try:
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                )
+                if response and response.text:
+                    return response.text.strip()
+            except Exception as e:
+                print(f"[{model_name}] চেষ্টা {attempt+1} ব্যর্থ হয়েছে: {e}")
+                time.sleep(5)
+    raise RuntimeError("জেমিনি সার্ভার থেকে উত্তর পাওয়া যায়নি।")
+
+# ================= ৬. শতভাগ মানবিক ও আক্রমণাত্মক পোস্ট তৈরি =================
+def generate_dynamic_post():
+    live_news = fetch_latest_bd_politics_news()
+    use_live_news = (len(live_news) > 0) and (random.random() < 0.7)
     
     styles = [
-        "পয়েন্ট আকারে যুক্তি খণ্ডন (Counter-Logic): নেতাদের বক্তব্যের অসারতা ৩-৪টি বুলেট পয়েন্টে বা সংক্ষিপ্ত অনুচ্ছেদে চোখে আঙুল দিয়ে দেখিয়ে দিন।",
-        "ক্ষুরধার রাজনৈতিক কলাম: সরাসরি, আক্রমণাত্মক ও বিশ্লেষণধর্মী কলামের ভাষায় বাস্তবতা তুলে ধরুন।",
-        "জনভোগান্তি ও বাস্তব চিত্র: সাধারণ মানুষের প্রত্যাশা এবং মাঠপর্যায়ের চাঁ/দাবাজি বা ক্ষমতার লোভের বৈপরীত্য তীব্র ভাষায় তুলে ধরুন।",
-        "তুলনামূলক ব্যবচ্ছেদ: একদিকে পুরনো ঘুণে ধরা ও দ/খলদারিত্বের রাজনীতি, অন্যদিকে জামায়াতে ইসলামী ও এনসিপির গঠনমূলক ও ইনসাফভিত্তিক রাজনীতির পার্থক্য স্পষ্ট করুন।"
+        "পয়েন্ট আকারে কাউন্টার লজিক: নেতাদের বক্তব্যের অসারতা ও স্ববিরোধিতা ৩-৪টি তীক্ষ্ণ অনুচ্ছেদে সরাসরি খণ্ডন করুন।",
+        "ক্ষুরধার রাজনৈতিক কলাম: একজন প্রবীণ ও নির্ভীক রাজনৈতিক বিশ্লেষকের মতো সরাসরি, আক্রমণাত্মক ও চাঁছাছোলা ভাষায় বাস্তবতা তুলে ধরুন।",
+        "জনভোগান্তি ও মাঠের বাস্তবতা: সাধারণ মানুষের পিঠ দেয়ালে ঠেকে যাওয়া এবং মাঠপর্যায়ের চাঁ/দাবাজি ও ক্ষমতার লোভের বিরুদ্ধে তীব্র কণ্ঠস্বর তুলুন।",
+        "তুলনামূলক ব্যবচ্ছেদ: একদিকে পুরনো ঘুণে ধরা দ/খলদারিত্বের রাজনীতি, অন্যদিকে জামায়াতে ইসলামী ও এনসিপির ইনসাফভিত্তিক ও গঠনমূলক রাজনীতির পার্থক্য চোখে আঙুল দিয়ে দেখান।"
     ]
     chosen_style = random.choice(styles)
     
@@ -95,33 +111,32 @@ def generate_dynamic_post():
         আজকের সর্বশেষ রাজনৈতিক খবরসমূহ:
         {news_context}
         
-        নির্দেশনা: উপরের সাম্প্রতিক খবরগুলোর মধ্য থেকে সবচেয়ে গুরুত্বপূর্ণ বিষয়টি বেছে নাও। যদি বিএ/নপি নেতাদের কোনো অযাচিত বক্তব্য বা বিবৃতি থাকে, তবে তার কড়া ও যুক্তিসঙ্গত কাউন্টার দাও। আর যদি জামায়াতে ইসলামী বা এনসিপির খবর হয়, তবে তাদের দূরদর্শী ও দেশপ্রেমিক অবস্থানকে জোরালোভাবে সমর্থন দিয়ে বিশ্লেষণ করো।
+        নির্দেশনা: উপরের সাম্প্রতিক খবরগুলোর মধ্য থেকে সবচেয়ে গুরুত্বপূর্ণ বিষয়টি বেছে নাও। যদি বিএ/নপি নেতাদের কোনো অযাচিত বক্তব্য বা বিবৃতি থাকে, তবে তার কড়া, আক্রমণাত্মক ও যুক্তিসঙ্গত কাউন্টার দাও। আর যদি জামায়াতে ইসলামী বা এনসিপির খবর হয়, তবে তাদের দূরদর্শী ও দেশপ্রেমিক অবস্থানকে জোরালোভাবে সমর্থন দিয়ে বিশ্লেষণ করো।
         """
     else:
-        source_instruction = f"নির্ধারিত বিষয়: {saved_topic}\nএই বিষয়ের ওপর বর্তমান সময়ের প্রেক্ষাপট মিলিয়ে বিশ্লেষণ লেখো।"
+        saved_topic = get_saved_topic()
+        source_instruction = f"নির্ধারিত বিষয়: {saved_topic}\nএই বিষয়ের ওপর বর্তমান সময়ের প্রেক্ষাপট মিলিয়ে ক্ষুরধার বিশ্লেষণ লেখো।"
 
     prompt = f"""
     {source_instruction}
     
     আজকের লেখার স্টাইল: {chosen_style}
     
-    কঠোর নিয়মাবলী:
-    ১. আউটপুট অবশ্যই নিচের ৩টি অংশে দেবে (যাতে ফটোকার্ড ও ক্যাপশন আলাদা করা যায়):
+    কঠোরতম নিয়মাবলী (এআই ভাবমুক্ত রাখার জন্য):
+    ১. আউটপুট অবশ্যই নিচের ৩টি অংশে দেবে:
        BADGE: [২-৩ শব্দের ক্যাটাগরি, যেমন: কড়া জবাব / রাজনৈতিক ব্যবচ্ছেদ / জনতার কাঠগড়া / সমসাময়িক বিশ্লেষণ]
        HEADLINE: [ফটোকার্ডে দেওয়ার জন্য ৪ থেকে ৭ শব্দের অত্যন্ত আকর্ষণীয়, তীক্ষ্ণ ও পাঞ্চি একটি শিরোনাম। শিরোনামে কোনো '/' চিহ্ন দেবে না]
        POST: [মূল ফেসবুক পোস্ট]
-    ২. মূল পোস্টের শুরুতে কোনো সালাম, সম্ভাষণ বা ভূমিকা থাকবে না। প্রথম বাক্য থেকেই সরাসরি মূল বিষয়ে আঘাত করবে।
-    ৩. লেখার ভাষা হবে অত্যন্ত শক্তিশালী, আক্রমণাত্মক, নির্ভীক এবং স্ট্যান্ডার্ড মানের।
-    ৪. "এটা কি শুধুই..., নাকি...?" এই ধরনের বাক্য এবং লেখার ভেতর কোনো লম্বা ড্যাশ (em dash) ব্যবহার করবে না।
-    ৫. শুধুমাত্র মূল POST অংশে যেসব শব্দ ফেসবুক অ্যালগরিদম রেস্ট্রিক্ট করতে পারে, সেগুলোর মাঝখানে '/' চিহ্ন দেবে (যেমন: বিএ/নপি, সং/ঘর্ষ, চাঁ/দাবাজি, দ/খল, দু/র্নীতি, স/ন্ত্রাস, হ/ত্যা, মা/মলা, হা/মলা)। কিন্তু HEADLINE-এ কোনো '/' চিহ্ন দেবে না।
-    ৬. কোনো হ্যাশট্যাগ দেবে না।
+    ২. শুরুতে কোনো সালাম, সম্ভাষণ, ভূমিকা বা কুশল বিনিময় থাকবে না। প্রথম বাক্য থেকেই সরাসরি মূল বিষয়ে আঘাত করে লেখা শুরু করবে।
+    ৩. লেখার ভেতর কোনো ধরনের এআই-সুলভ বা রোবটিক শব্দ ও বাক্য (যেমন: "পরিশেষে বলা যায়", "একথা অনস্বীকার্য যে", "নিঃসন্দেহে", "নতুন দিগন্ত উন্মোচন", "সময়ের দাবি", "আলোকপাত করা হলো") একদমই ব্যবহার করা যাবে না। 
+    ৪. "এটা কি শুধুই..., নাকি...?" এই ধরনের বাক্য এবং লেখার ভেতর কোনো লম্বা ড্যাশ (em dash বা —) ব্যবহার করা সম্পূর্ণ নিষিদ্ধ।
+    ৫. কোনো প্রেস রিলিজ বা রচনার মতো শোনালে চলবে না। বাংলাদেশের সচেতন মানুষ ও রাজনীতির মাঠের মানুষ যেভাবে কথা বলে, ঠিক সেই স্বাভাবিক কিন্তু প্রমিত ও আক্রমণাত্মক স্ট্যান্ডার্ড বাংলায় লিখতে হবে।
+    ৬. জামায়াতে ইসলামী এবং এনসিপি (জাতীয় নাগরিক পার্টি)-এর অবস্থানকে যৌক্তিক, দেশপ্রেমিক ও জনগণের আস্থার প্রতীক হিসেবে তুলে ধরবে এবং বিএ/নপির ক্ষমতাকেন্দ্রিক রাজনীতি ও মাঠপর্যায়ের অরাজকতার কড়া সমালোচনা করবে।
+    ৭. শুধুমাত্র মূল POST অংশে যেসব শব্দ ফেসবুক অ্যালগরিদম রেস্ট্রিক্ট করতে পারে, সেগুলোর মাঝখানে অবশ্যই '/' চিহ্ন দেবে (যেমন: বিএ/নপি, সং/ঘর্ষ, চাঁ/দাবাজি, দ/খল, দু/র্নীতি, স/ন্ত্রাস, হ/ত্যা, মা/মলা, হা/মলা)। কিন্তু HEADLINE-এ কোনো '/' চিহ্ন দেবে না।
+    ৮. লেখার শেষে "আপনাদের মূল্যবান মতামত কমেন্টে জানান" জাতীয় মুখস্থ বাক্য না লিখে, বিষয়বস্তুর সাথে মিল রেখে পাঠকদের চিন্তা করার মতো একটি তীক্ষ্ণ প্রশ্ন রেখে শেষ করবে। কোনো হ্যাশট্যাগ দেবে না।
     """
     
-    response = client.models.generate_content(
-        model='gemini-2.5-flash',
-        contents=prompt,
-    )
-    raw_text = response.text.strip()
+    raw_text = call_gemini_safely(prompt)
     
     badge = "রাজনৈতিক ব্যবচ্ছেদ"
     headline = "ক্ষমতার দম্ভ নাকি জনগণের মুক্তি: রাজনীতির নতুন সমীকরণ"
@@ -133,19 +148,18 @@ def generate_dynamic_post():
             headline_part = raw_text.split("HEADLINE:")[1].split("POST:")[0].strip()
             post_part = raw_text.split("POST:")[1].strip()
             
-            badge = badge_part.replace("*", "").replace('"', '')
-            headline = headline_part.replace("*", "").replace('"', '').replace("/", "")
-            post_body = post_part
+            badge = badge_part.replace("*", "").replace('"', '').strip()
+            headline = headline_part.replace("*", "").replace('"', '').replace("/", "").strip()
+            post_body = post_part.replace("—", "-").strip()
     except Exception as e:
         print(f"পার্সিং সমস্যা: {e}")
         
     return badge, headline, post_body
 
-# ================= ৬. স্ট্যান্ডার্ড নিউজ পোর্টাল ফটোকার্ড তৈরি =================
+# ================= ৭. স্ট্যান্ডার্ড নিউজ পোর্টাল ফটোকার্ড তৈরি =================
 def create_standard_photocard(badge_text, headline_text):
     bn_date = get_bangla_date()
     
-    # ৪টি প্রিমিয়াম নিউজ-গ্রেড কালার থিম
     themes = [
         {"bg1": "#0a1118", "bg2": "#162936", "accent": "#f5b919", "badge_bg": "#d9232e", "badge_txt": "#ffffff"},
         {"bg1": "#1a090d", "bg2": "#38121c", "accent": "#ffbe0b", "badge_bg": "#ffbe0b", "badge_txt": "#111111"},
@@ -173,25 +187,6 @@ def create_standard_photocard(badge_text, headline_text):
                 position: relative;
                 overflow: hidden;
             }}
-            /* ব্যাকগ্রাউন্ড ডেকোরেশন গ্রিড ও সার্কেল */
-            .bg-circle {{
-                position: absolute;
-                width: 650px;
-                height: 650px;
-                border-radius: 50%;
-                border: 2px solid rgba(255, 255, 255, 0.04);
-                top: -200px;
-                right: -200px;
-            }}
-            .bg-circle-2 {{
-                position: absolute;
-                width: 450px;
-                height: 450px;
-                border-radius: 50%;
-                border: 1px dashed rgba(255, 255, 255, 0.06);
-                bottom: 80px;
-                left: -180px;
-            }}
             .top-accent-bar {{
                 width: 100%;
                 height: 16px;
@@ -218,11 +213,9 @@ def create_standard_photocard(badge_text, headline_text):
                 font-weight: 700;
                 padding: 10px 34px;
                 border-radius: 8px;
-                letter-spacing: 0.5px;
-                box-shadow: 0 8px 20px rgba(0,0,0,0.35);
             }}
             .date-box {{
-                color: rgba(255, 255, 255, 0.85);
+                color: rgba(255, 255, 255, 0.9);
                 font-size: 26px;
                 font-weight: 500;
                 background: rgba(255, 255, 255, 0.08);
@@ -236,24 +229,12 @@ def create_standard_photocard(badge_text, headline_text):
                 padding: 35px 0 35px 38px;
                 border-left: 12px solid {t['accent']};
             }}
-            .quote-watermark {{
-                position: absolute;
-                top: -85px;
-                left: 20px;
-                font-size: 220px;
-                color: rgba(255, 255, 255, 0.05);
-                font-family: Georgia, serif;
-                line-height: 1;
-                user-select: none;
-            }}
             .headline {{
                 color: #ffffff;
-                font-size: 66px;
+                font-size: 64px;
                 font-weight: 700;
                 line-height: 1.38;
                 text-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-                position: relative;
-                z-index: 3;
             }}
             .highlight-bar {{
                 width: 180px;
@@ -287,7 +268,6 @@ def create_standard_photocard(badge_text, headline_text):
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                box-shadow: 0 4px 14px rgba(0,0,0,0.4);
             }}
             .brand-info {{
                 display: flex;
@@ -322,24 +302,17 @@ def create_standard_photocard(badge_text, headline_text):
     </head>
     <body>
         <div class="top-accent-bar"></div>
-        <div class="bg-circle"></div>
-        <div class="bg-circle-2"></div>
-        
         <div class="main-container">
             <div class="header-row">
                 <div class="category-badge">{badge_text}</div>
                 <div class="date-box">{bn_date}</div>
             </div>
-            
             <div class="center-box">
-                <div class="quote-watermark">“</div>
                 <div class="headline">{headline_text}</div>
                 <div class="highlight-bar"></div>
             </div>
-            
             <div></div>
         </div>
-        
         <div class="footer-bar">
             <div class="brand-left">
                 <div class="brand-logo-box">দৃ</div>
@@ -356,16 +329,16 @@ def create_standard_photocard(badge_text, headline_text):
     
     output_path = "news_photocard.jpg"
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox"])
         page = browser.new_page(viewport={"width": 1080, "height": 1080})
-        page.set_content(html_content)
+        page.set_content(html_content, wait_until="networkidle")
         page.wait_for_timeout(1500)
         page.screenshot(path=output_path, type="jpeg", quality=95)
         browser.close()
         
     return output_path
 
-# ================= ৭. ফেসবুকে পাবলিশ করা =================
+# ================= ৮. ফেসবুকে পাবলিশ করা =================
 def publish_photo_to_facebook(content, image_path):
     url = f"https://graph.facebook.com/v26.0/{FB_PAGE_ID}/photos"
     with open(image_path, "rb") as img_file:
@@ -375,11 +348,11 @@ def publish_photo_to_facebook(content, image_path):
         
     result = response.json()
     if response.status_code == 200:
-        print(f"আলহামদুলিল্লাহ! নতুন স্ট্যান্ডার্ড ফটোকার্ড ও লাইভ নিউজ বিশ্লেষণসহ পোস্ট হয়েছে! Post ID: {result.get('id')}")
+        print(f"আলহামদুলিল্লাহ! নতুন ফটোকার্ড ও লাইভ নিউজ বিশ্লেষণসহ পোস্ট হয়েছে! Post ID: {result.get('id')}")
     else:
-        print(f"পোস্ট করতে সমস্যা হয়েছে: {result}")
+        raise RuntimeError(f"ফেসবুকে পোস্ট করতে সমস্যা হয়েছে: {result}")
 
-# ================= ৮. এক্সিকিউশন =================
+# ================= ৯. এক্সিকিউশন =================
 if __name__ == "__main__":
     print("আজকের সর্বশেষ নিউজ ও টপিক বিশ্লেষণ করে পোস্ট তৈরি হচ্ছে...")
     badge, headline, post_text = generate_dynamic_post()
