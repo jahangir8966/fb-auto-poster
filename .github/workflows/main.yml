@@ -1,14 +1,13 @@
-name: Daily 7 Auto Posts
+name: Daily 12 Auto Posts
 
 on:
-  schedule:
-    # দিন-রাত প্রতি ২ ঘণ্টা পর পর স্বয়ংক্রিয়ভাবে রান হবে
-    - cron: '0 */2 * * *'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,3 +24,11 @@ jobs:
 
       - name: Run Auto Poster
         run: python auto_poster.py
+
+      - name: Save history so topics never repeat
+        run: |
+          git config --global user.name "AutoBot"
+          git config --global user.email "bot@example.com"
+          git add posted_history.txt topics.txt || true
+          git commit -m "Update posted news history" || exit 0
+          git push || true
