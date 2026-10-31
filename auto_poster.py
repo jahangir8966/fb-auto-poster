@@ -48,7 +48,6 @@ def select_random_checklist_topic():
     
     cat_type, topic_desc = random.choice(checklist_categories)
     
-    # রাজনীতির ক্ষেত্রে লাইভ নিউজ বা সমসাময়িক বিষয় আনা
     live_news = ""
     if cat_type == "রাজনীতি ও সংবাদ" or cat_type == "অর্থনীতি ও দৈনন্দিন জীবন":
         queries = ["বাজার সিন্ডিকেট OR দ্রব্যমূল্য বাংলাদেশ", "স্থানীয় সরকার নির্বাচন OR রাজনীতি বাংলাদেশ", "দুর্নীতি OR সুশাসন বাংলাদেশ"]
@@ -111,7 +110,7 @@ def format_and_clean_post(text):
 def generate_dynamic_post():
     cat_type, topic_desc, live_news = select_random_checklist_topic()
     
-    # ৪০% সুযোগ টেক্সট-অনলি (কোনো ফটোকার্ড থাকবে না) হওয়ার জন্য
+    # ৪০% সুযোগ টেক্সট-অনলি (ফটো ছাড়া) হওয়ার জন্য
     is_text_only = random.random() < 0.40
     
     prompt = f"""
@@ -162,8 +161,7 @@ def create_standard_photocard(kicker, h_main, h_high, subtext):
     bn_date = get_bangla_date()
     design_id = random.randint(1, 10)
     
-    # ১০ রকমের ডিজাইন থিম
-    if design_id == 1: # প্রিমিয়াম ক্রিমসন বক্স
+    if design_id == 1:
         html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
         * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#120407; font-family:'Hind Siliguri',sans-serif; display:flex; flex-direction:column; justify-content:space-between; padding:60px; }}
         .box {{ flex:1; border:3px solid #ffbe0b; border-radius:20px; padding:50px; display:flex; flex-direction:column; justify-content:space-between; background:rgba(255,255,255,0.03); }}
@@ -173,7 +171,7 @@ def create_standard_photocard(kicker, h_main, h_high, subtext):
         .foot {{ display:flex; justify-content:space-between; align-items:center; color:#fff; font-size:28px; }}
         </style></head><body><div class="box"><div class="badge">■ {kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="sub">{subtext}</div><div class="foot"><div>দৃষ্টিকোণ | Drishtykon</div><div>{bn_date}</div></div></div></body></html>"""
     
-    elif design_id == 2: # ডার্ক নিওন সায়ান
+    elif design_id == 2:
         html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
         * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#090d16; font-family:'Hind Siliguri',sans-serif; display:flex; flex-direction:column; justify-content:space-between; padding:60px; }}
         .top {{ display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid rgba(255,255,255,0.1); padding-bottom:30px; }}
@@ -182,104 +180,7 @@ def create_standard_photocard(kicker, h_main, h_high, subtext):
         .foot {{ background:#00e5ff; color:#000; padding:25px 50px; border-radius:12px; font-size:28px; font-weight:700; display:flex; justify-content:space-between; }}
         </style></head><body><div class="top"><div class="badge">{kicker}</div><div style="color:#00e5ff;font-size:26px;">{bn_date}</div></div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ অফিশিয়াল</div><div>জনতার কাঠগড়া</div></div></body></html>"""
 
-    elif design_id == 3: # এমারেল্ড গোল্ড
+    elif design_id == 3:
         html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
         * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#061814; font-family:'Hind Siliguri',sans-serif; display:flex; }}
-        .strip {{ width:30px; background:linear-gradient(180deg,#10b981,#f59e0b); }}
-        .wrap {{ flex:1; padding:70px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .badge {{ background:#f59e0b; color:#000; font-size:28px; font-weight:700; padding:8px 30px; border-radius:8px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:64px; font-weight:700; line-height:1.35; }} span {{ color:#10b981; }}
-        .foot {{ color:#a7f3d0; font-size:26px; display:flex; justify-content:space-between; border-top:2px solid rgba(255,255,255,0.1); padding-top:25px; }}
-        </style></head><body><div class="strip"></div><div class="wrap"><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ | Drishtykon</div><div>{bn_date}</div></div></div></body></html>"""
-
-    elif design_id == 4: # রয়্যাল ব্লু অরেঞ্জ
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#0b0f19; font-family:'Hind Siliguri',sans-serif; padding:60px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .card {{ flex:1; background:#1e293b; border-radius:24px; padding:60px; display:flex; flex-direction:column; justify-content:space-between; border-bottom:12px solid #ff5722; }}
-        .badge {{ background:#ff5722; color:#fff; font-size:28px; font-weight:700; padding:8px 30px; border-radius:50px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:64px; font-weight:700; line-height:1.35; }} span {{ color:#ff5722; }}
-        .foot {{ color:#cbd5e1; font-size:26px; display:flex; justify-content:space-between; }}
-        </style></head><body><div class="card"><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ অফিশিয়াল</div><div>{bn_date}</div></div></div></body></html>"""
-
-    elif design_id == 5: # প্রিমিয়াম ব্ল্যাক গোল্ড
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#0d0c09; font-family:'Hind Siliguri',sans-serif; padding:70px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .badge {{ background:#fbbf24; color:#000; font-size:28px; font-weight:700; padding:8px 30px; border-radius:4px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:66px; font-weight:700; line-height:1.35; }} span {{ color:#fbbf24; }}
-        .foot {{ background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.4); padding:25px 40px; border-radius:12px; color:#fde68a; font-size:26px; display:flex; justify-content:space-between; }}
-        </style></head><body><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ | Drishtykon</div><div>{bn_date}</div></div></div></body></html>"""
-
-    elif design_id == 6: # ভায়োলেট মডার্ন
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#180d2b; font-family:'Hind Siliguri',sans-serif; padding:60px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .badge {{ background:#a855f7; color:#fff; font-size:28px; font-weight:700; padding:8px 30px; border-radius:12px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:64px; font-weight:700; line-height:1.35; }} span {{ color:#c084fc; }}
-        .foot {{ color:#e9d5ff; font-size:26px; display:flex; justify-content:space-between; border-top:2px solid rgba(255,255,255,0.1); padding-top:25px; }}
-        </style></head><body><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ অফিশিয়াল</div><div>{bn_date}</div></div></div></body></html>"""
-
-    elif design_id == 7: # মিনিমাল হোয়াইট ব্যাকগ্রাউন্ড (ক্লিন নিউজ)
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#f8fafc; font-family:'Hind Siliguri',sans-serif; padding:70px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .badge {{ background:#0f172a; color:#fff; font-size:28px; font-weight:700; padding:8px 30px; border-radius:8px; align-self:flex-start; }}
-        .head {{ color:#0f172a; font-size:66px; font-weight:700; line-height:1.35; }} span {{ color:#2563eb; }}
-        .foot {{ color:#64748b; font-size:26px; display:flex; justify-content:space-between; border-top:2px solid #e2e8f0; padding-top:25px; }}
-        </style></head><body><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ | Drishtykon</div><div>{bn_date}</div></div></div></body></html>"""
-
-    elif design_id == 8: # ডিপ রেড এলার্ট
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#450a0a; font-family:'Hind Siliguri',sans-serif; padding:70px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .badge {{ background:#f87171; color:#000; font-size:28px; font-weight:700; padding:8px 30px; border-radius:50px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:64px; font-weight:700; line-height:1.35; }} span {{ color:#fca5a5; }}
-        .foot {{ color:#fecaca; font-size:26px; display:flex; justify-content:space-between; border-top:2px solid rgba(255,255,255,0.2); padding-top:25px; }}
-        </style></head><body><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ অফিশিয়াল</div><div>{bn_date}</div></div></div></body></html>"""
-
-    elif design_id == 9: # মডার্ন চারকোল গ্রে
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#1e293b; font-family:'Hind Siliguri',sans-serif; padding:70px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .badge {{ background:#38bdf8; color:#000; font-size:28px; font-weight:700; padding:8px 30px; border-radius:8px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:66px; font-weight:700; line-height:1.35; }} span {{ color:#38bdf8; }}
-        .foot {{ color:#94a3b8; font-size:26px; display:flex; justify-content:space-between; border-top:2px solid rgba(255,255,255,0.1); padding-top:25px; }}
-        </style></head><body><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ | Drishtykon</div><div>{bn_date}</div></div></div></body></html>"""
-
-    else: # পতেঙ্গা গোল্ডেন সানরাইজ
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#29180b; font-family:'Hind Siliguri',sans-serif; padding:70px; display:flex; flex-direction:column; justify-content:space-between; }}
-        .badge {{ background:#f59e0b; color:#000; font-size:28px; font-weight:700; padding:8px 30px; border-radius:8px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:64px; font-weight:700; line-height:1.35; }} span {{ color:#fbbf24; }}
-        .foot {{ color:#fef3c7; font-size:26px; display:flex; justify-content:space-between; border-top:2px solid rgba(255,255,255,0.15); padding-top:25px; }}
-        </style></head><body><div class="badge">{kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ অফিশিয়াল</div><div>{bn_date}</div></div></div></body></html>"""
-
-    output_path = "news_photocard.jpg"
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox"])
-        page = browser.new_page(viewport={"width": 1080, "height": 1080})
-        page.set_content(html, wait_until="networkidle")
-        page.wait_for_timeout(1000)
-        page.screenshot(path=output_path, type="jpeg", quality=95)
-        browser.close()
-    return output_path
-
-# ================= ৯. ফেসবুকে পাবলিশ করা =================
-def publish_to_facebook(content, image_path, is_text_only):
-    if is_text_only:
-        url = f"https://graph.facebook.com/v26.0/{FB_PAGE_ID}/feed"
-        payload = {'message': content, 'access_token': FB_ACCESS_TOKEN}
-        response = requests.post(url, data=payload)
-    else:
-        url = f"https://graph.facebook.com/v26.0/{FB_PAGE_ID}/photos"
-        with open(image_path, "rb") as img_file:
-            payload = {'caption': content, 'access_token': FB_ACCESS_TOKEN}
-            files = {'source': img_file}
-            response = requests.post(url, data=payload, files=files)
-            
-    result = response.json()
-    if response.status_code == 200:
-        print(f"আলহামদুলিল্লাহ সফলভাবে পোস্ট হয়েছে! Post ID: {result.get('id')}")
-    else:
-        raise RuntimeError(f"ফেসবুক পোস্ট এরর: {result}")
-
-# ================= ১০. মূল এক্সিকিউশন =================
-if __name__ == "__main__":
-    is_text_only, kicker, h_main, h_high, subtext, post_text = generate_dynamic_post()
-    
-    print(f"\n[পোস্টের ধরন]: {'টেক্সট অনলি (ফটো ছাড়া)' > is_text_only else
+        .strip {{ width:30px; background:linear-gradient(180deg
