@@ -14,8 +14,6 @@ GEMINI_API_KEY = "AQ.Ab8RN6Kc487wU_gLhaul88LYB4-qu_nLyEIIcCH2fp6IUF03AQ"
 FB_PAGE_ID = "1016136271582008"
 FB_ACCESS_TOKEN = "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
 
-HISTORY_FILE = "posted_history.txt"
-
 # ================= ২. বাংলা তারিখ তৈরি করা =================
 def get_bangla_date():
     bd_tz = timezone(timedelta(hours=6))
@@ -28,44 +26,38 @@ def get_bangla_date():
     year = str(now.year).translate(eng_to_bn)
     return f"{day} {month}, {year}"
 
-# ================= ৩. চেকলিস্ট থেকে র্যান্ডম টপিক ও নিউজ নির্বাচন =================
+# ================= ৩. চেকলিস্ট থেকে র্যান্ডম টপিক নির্বাচন =================
 def select_random_checklist_topic():
     checklist_categories = [
-        ("রাজনীতি ও সংবাদ", "চলমান ঘটনার এক মিনিটের সহজ বিশ্লেষণ বা আজকের ইস্যু: কী ঘটল, কেন গুরুত্বপূর্ণ"),
-        ("রাজনীতি ও সংবাদ", "সপ্তাহের রাজনীতি ও রাজনৈতিক ঘটনার পেছনের প্রেক্ষাপট"),
+        ("রাজনীতি ও সংবাদ", "চলমান রাজনৈতিক পরিস্থিতি বা সমসাময়িক ইস্যু নিয়ে সহজ বিশ্লেষণ"),
         ("ইতিহাস ও তথ্য", "আপনি জানেন কি ধরনের অজানা তথ্য বা ইতিহাসে আজকের দিনে ঘটে যাওয়া ঘটনা"),
-        ("ইতিহাস ও তথ্য", "ঐতিহাসিক ব্যক্তিত্ব ও তাঁদের অবদান নিয়ে আলোচনা"),
-        ("ধর্মীয় ও নৈতিক", "ইসলামিক রিমাইন্ডার, আয়াত বা হাদিসের সহজ ও সুন্দর ব্যাখ্যা"),
-        ("ধর্মীয় ও নৈতিক", "নৈতিকতা, চরিত্র গঠন ও জুমার দিনের বিশেষ ভাবনা"),
-        ("অর্থনীতি ও দৈনন্দিন জীবন", "দ্রব্যমূল্য, বাজার পরিস্থিতি ও সাধারণ মানুষের জীবনের কষ্ট নিয়ে কথা"),
-        ("অর্থনীতি ও দৈনন্দিন জীবন", "চাকরি, বেকারত্ব, শিক্ষা ব্যবস্থার সমস্যা ও তার সমাধান"),
+        ("ধর্মীয় ও নৈতিক", "ইসলামিক রিমাইন্ডার, আয়াত বা হাদিসের সহজ ও সুন্দর ব্যাখ্যা এবং নৈতিকতা"),
+        ("অর্থনীতি ও দৈনন্দিন জীবন", "দ্রব্যমূল্য, বাজার পরিস্থিতি ও সাধারণ মানুষের জীবনযাত্রার বাস্তবতা"),
         ("প্রেরণামূলক", "সফল মানুষের অনুপ্রেরণামূলক কাহিনি বা সংগ্রাম থেকে সাফল্যের উদাহরণ"),
         ("ক্রিকেট ও জাতীয় গর্ব", "ম্যাচের সংক্ষিপ্ত বিশ্লেষণ বা বাংলাদেশের অর্জন ও গর্বের মুহূর্ত"),
-        ("তরুণদের জন্য", "ক্যারিয়ার টিপস, স্কিল ডেভেলপমেন্ট (ফ্রিল্যান্সিং, ইংরেজি) ও সময় ব্যবস্থাপনা"),
-        ("সামাজিক ইস্যু", "দুর্নীতি, জবাবদিহিতা, ন্যায়বিচার, আইনের শাসন ও সড়ক নিরাপত্তা"),
+        ("তরুণদের জন্য", "ক্যারিয়ার টিপস, স্কিল ডেভেলপমেন্ট ও সময় ব্যবস্থাপনা"),
+        ("সামাজিক ইস্যু", "দুর্নীতি, জবাবদিহিতা, ন্যায়বিচার ও আইনের শাসন"),
         ("এনগেজমেন্ট পোস্ট", "আপনার মতে কোনটি বেশি জরুরি বা কমেন্টে আপনাদের অভিজ্ঞতা জানানোর আহ্বান")
     ]
     
     cat_type, topic_desc = random.choice(checklist_categories)
     
-    live_news = ""
-    if cat_type == "রাজনীতি ও সংবাদ" or cat_type == "অর্থনীতি ও দৈনন্দিন জীবন":
-        queries = ["বাজার সিন্ডিকেট OR দ্রব্যমূল্য বাংলাদেশ", "স্থানীয় সরকার নির্বাচন OR রাজনীতি বাংলাদেশ", "দুর্নীতি OR সুশাসন বাংলাদেশ"]
-        q = random.choice(queries)
-        rss_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}+when:1d&hl=bn&gl=BD&ceid=BD:bn"
+    extra_context = ""
+    if cat_type in ["রাজনীতি ও সংবাদ", "অর্থনীতি ও দৈনন্দিন জীবন"]:
+        queries = ["বাজার সিন্ডিকেট OR দ্রব্যমূল্য বাংলাদেশ", "রাজনীতি OR সুশাসন বাংলাদেশ"]
         try:
-            resp = requests.get(rss_url, headers={'User-Agent': 'Mozilla/5.0'}, timeout=10)
+            resp = requests.get(f"https://news.google.com/rss/search?q={urllib.parse.quote(random.choice(queries))}+when:1d&hl=bn&gl=BD&ceid=BD:bn", headers={'User-Agent': 'Mozilla/5.0'}, timeout=8)
             if resp.status_code == 200:
                 root = ET.fromstring(resp.content)
                 items = root.findall('.//item')
                 if items:
                     t = random.choice(items).find('title')
                     if t is not None and t.text:
-                        live_news = f"সাম্প্রতিক প্রসঙ্গ: {t.text.rsplit(' - ', 1)[0]}"
+                        extra_context = f"প্রেক্ষাপট: {t.text.rsplit(' - ', 1)[0]}"
         except:
             pass
 
-    return cat_type, topic_desc, live_news
+    return cat_type, topic_desc, extra_context
 
 # ================= ৪. জেমিনি এপিআই কল =================
 def call_gemini_safely(prompt):
@@ -76,8 +68,8 @@ def call_gemini_safely(prompt):
                 response = client.models.generate_content(model=model_name, contents=prompt)
                 if response and response.text:
                     return response.text.strip()
-            except Exception as e:
-                time.sleep(3)
+            except:
+                time.sleep(2)
     raise RuntimeError("জেমিনি সার্ভার থেকে উত্তর পাওয়া যায়নি।")
 
 # ================= ৫. ফেইসবুক স্ল্যাশ ফিল্টার =================
@@ -93,45 +85,28 @@ def apply_facebook_slash_filter(text):
         text = text.replace(pw, sw)
     return text.replace("//", "/")
 
-# ================= ৬. লেখার ক্লিনার ও হিউম্যান টোন =================
-def format_and_clean_post(text):
-    text = text.replace("—", ", ").replace("–", ", ").replace(" - ", ", ")
-    banned = ["ঘুরপাক খাচ্ছে", "চাপা ক্ষোভের প্রতিচ্ছবি", "চিন্তার রেখা ফুটে ওঠে", "নতুন দিগন্ত", "পদ্মার ওপারে কি যমুনা", "জাঁতাকলে পিষ্ট"]
-    raw_p = [p.strip() for p in re.split(r'\n+', text) if p.strip()]
-    final_p = []
-    for p in raw_p:
-        sentences = re.split(r'(?<=[।?!])\s+', p)
-        valid = [s for s in sentences if not any(b in s for b in banned)]
-        if valid:
-            final_p.append(" ".join(valid))
-    return apply_facebook_slash_filter("\n\n".join(final_p))
-
-# ================= ৭. পোস্ট জেনারেটর =================
+# ================= ৬. পোস্ট জেনারেটর =================
 def generate_dynamic_post():
-    cat_type, topic_desc, live_news = select_random_checklist_topic()
+    cat_type, topic_desc, extra_context = select_random_checklist_topic()
     
     # ৪০% সুযোগ টেক্সট-অনলি (ফটো ছাড়া) হওয়ার জন্য
     is_text_only = random.random() < 0.40
     
     prompt = f"""
-    তুমি "দৃষ্টিকোণ" পেজের লেখক। একদম সহজ-সরল, প্রাঞ্জল ও মানুষের মুখের ভাষায় (কথ্য ও প্রমিত মিশ্রিত) একটি ফেসবুক পোস্ট লেখো। কোনো এআইয়ের রোবটিক ভাব বা কঠিন বইয়ের ভাষা থাকবে না।
+    তুমি "দৃষ্টিকোণ" পেজের লেখক। একদম সহজ-সরল, প্রাঞ্জল ও মানুষের মুখের ভাষায় একটি ফেসবুক পোস্ট লেখো। কোনো এআইয়ের রোবটিক ভাব বা কঠিন বইয়ের ভাষা থাকবে না।
     
     ক্যাটাগরি: {cat_type}
     মূল বিষয়: {topic_desc}
-    {live_news}
-    
-    রাজনৈতিক ও আদর্শিক অবস্থান (প্রযোজ্য ক্ষেত্রে):
-    - বিএ/নপি বর্তমানে ক্ষমতাসীন সরকার। তাদের কোনো ব্যর্থতা, সিন্ডিকেট বা অনিয়ম থাকলে সরাসরি গঠনমূলক সমালোচনা করবে।
-    - জামায়াতে ইসলামী ও এনসিপি (জাতীয় নাগরিক পার্টি)-এর দেশপ্রেমিক ও ইনসাফভিত্তিক অবস্থানকে সমর্থন জানাবে।
+    {extra_context}
     
     কঠোর নিয়মাবলি:
-    ১. লেখাটি ছোট ও আকর্ষণীয় হবে (৩-৪টি ছোট প্যারাগ্রাফে)। প্রথম লাইনটিই হবে দারুণ একটি হুক (Hook)।
-    ২. আউটপুট নিচের ফরম্যাটে দেবে:
-       KICKER: [ফটোকার্ডের ছোট প্রসঙ্গ - ২-৩ শব্দ]
-       HEADLINE_MAIN: [ফটোকার্ডের প্রথম অংশ - ৩-৪ শব্দ]
-       HEADLINE_HIGHLIGHT: [ফটোকার্ডের হাইলাইটেড শেষ অংশ - ২-৪ শব্দ]
-       SUBTEXT: [ফটোকার্ডের সাবটেক্সট - ৮-১২ শব্দ]
-       POST: [মূল ফেসবুক পোস্ট]
+    ১. লেখাটি ছোট ও আকর্ষণীয় হবে (৩টি ছোট প্যারাগ্রাফে)। প্রথম লাইনটিই হবে দারুণ একটি হুক (Hook)।
+    ২. আউটপুট হুবহু নিচের ফরম্যাটে দেবে (অন্য কোনো অতিরিক্ত কথা লিখবে না):
+    KICKER: [ছোট প্রসঙ্গ - ২-৩ শব্দ]
+    HEADLINE_MAIN: [শিরোনামের প্রথম অংশ - ৩-৪ শব্দ]
+    HEADLINE_HIGHLIGHT: [হাইলাইটেড শেষ অংশ - ২-৪ শব্দ]
+    SUBTEXT: [সাবটেক্সট - ৮-১২ শব্দ]
+    POST: [মূল ফেসবুক পোস্ট]
     """
     
     raw_text = call_gemini_safely(prompt)
@@ -148,39 +123,141 @@ def generate_dynamic_post():
             h_main = raw_text.split("HEADLINE_MAIN:")[1].split("HEADLINE_HIGHLIGHT:")[0].strip().replace("*", "").replace('"', '').replace("/", "")
             h_high = raw_text.split("HEADLINE_HIGHLIGHT:")[1].split("SUBTEXT:")[0].strip().replace("*", "").replace('"', '').replace("/", "")
             subtext = raw_text.split("SUBTEXT:")[1].split("POST:")[0].strip().replace("*", "").replace('"', '').replace("/", "")
-            post_body = format_and_clean_post(raw_text.split("POST:")[1].strip())
+            post_body = apply_facebook_slash_filter(raw_text.split("POST:")[1].strip())
         else:
-            post_body = format_and_clean_post(raw_text)
+            post_body = apply_facebook_slash_filter(raw_text)
     except:
-        pass
+        post_body = apply_facebook_slash_filter(raw_text)
         
     return is_text_only, kicker, h_main, h_high, subtext, post_body
 
-# ================= ৮. ১০ রকমের স্ট্যান্ডার্ড প্রফেশনাল ফটোকার্ড ডিজাইন =================
+# ================= ৭. ১০ রকমের প্রিমিয়াম ফটোকার্ড ডিজাইন (সুরক্ষিত) =================
 def create_standard_photocard(kicker, h_main, h_high, subtext):
     bn_date = get_bangla_date()
     design_id = random.randint(1, 10)
     
+    # পাইথনে সিনট্যাক্স এরর এড়াতে এইচটিএমএল আলাদা ভেরিয়েবলে রাখা হয়েছে
     if design_id == 1:
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#120407; font-family:'Hind Siliguri',sans-serif; display:flex; flex-direction:column; justify-content:space-between; padding:60px; }}
-        .box {{ flex:1; border:3px solid #ffbe0b; border-radius:20px; padding:50px; display:flex; flex-direction:column; justify-content:space-between; background:rgba(255,255,255,0.03); }}
-        .badge {{ background:#e63946; color:#fff; font-size:28px; font-weight:700; padding:10px 30px; border-radius:8px; align-self:flex-start; }}
-        .head {{ color:#fff; font-size:62px; font-weight:700; line-height:1.35; }} span {{ color:#ffbe0b; }}
-        .sub {{ color:#cbd5e1; font-size:30px; border-top:2px dashed rgba(255,255,255,0.2); padding-top:20px; }}
-        .foot {{ display:flex; justify-content:space-between; align-items:center; color:#fff; font-size:28px; }}
-        </style></head><body><div class="box"><div class="badge">■ {kicker}</div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="sub">{subtext}</div><div class="foot"><div>দৃষ্টিকোণ | Drishtykon</div><div>{bn_date}</div></div></div></body></html>"""
-    
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#120407", "rgba(255,255,255,0.03)", "#ffbe0b", "#e63946", "#ffffff", "#ffbe0b"
     elif design_id == 2:
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#090d16; font-family:'Hind Siliguri',sans-serif; display:flex; flex-direction:column; justify-content:space-between; padding:60px; }}
-        .top {{ display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid rgba(255,255,255,0.1); padding-bottom:30px; }}
-        .badge {{ background:#00e5ff; color:#000; font-size:28px; font-weight:700; padding:8px 28px; border-radius:50px; }}
-        .head {{ color:#fff; font-size:66px; font-weight:700; line-height:1.3; border-left:14px solid #00e5ff; padding-left:35px; }} span {{ color:#00e5ff; }}
-        .foot {{ background:#00e5ff; color:#000; padding:25px 50px; border-radius:12px; font-size:28px; font-weight:700; display:flex; justify-content:space-between; }}
-        </style></head><body><div class="top"><div class="badge">{kicker}</div><div style="color:#00e5ff;font-size:26px;">{bn_date}</div></div><div class="head">{h_main}<br><span>{h_high}</span></div><div class="foot"><div>দৃষ্টিকোণ অফিশিয়াল</div><div>জনতার কাঠগড়া</div></div></body></html>"""
-
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#090d16", "rgba(255,255,255,0.05)", "#00e5ff", "#00e5ff", "#000000", "#00e5ff"
     elif design_id == 3:
-        html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet"><style>
-        * {{ margin:0; padding:0; box-sizing:border-box; }} body {{ width:1080px; height:1080px; background:#061814; font-family:'Hind Siliguri',sans-serif; display:flex; }}
-        .strip {{ width:30px; background:linear-gradient(180deg
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#061814", "rgba(255,255,255,0.04)", "#10b981", "#f59e0b", "#000000", "#10b981"
+    elif design_id == 4:
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#0b0f19", "#1e293b", "#ff5722", "#ff5722", "#ffffff", "#ff5722"
+    elif design_id == 5:
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#0d0c09", "rgba(251,191,36,0.08)", "#fbbf24", "#fbbf24", "#000000", "#fbbf24"
+    elif design_id == 6:
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#180d2b", "rgba(255,255,255,0.04)", "#a855f7", "#a855f7", "#ffffff", "#c084fc"
+    elif design_id == 7:
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#f8fafc", "#ffffff", "#cbd5e1", "#0f172a", "#ffffff", "#2563eb"
+    elif design_id == 8:
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#450a0a", "rgba(0,0,0,0.3)", "#f87171", "#f87171", "#000000", "#fca5a5"
+    elif design_id == 9:
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#1e293b", "rgba(0,0,0,0.2)", "#38bdf8", "#38bdf8", "#000000", "#38bdf8"
+    else:
+        bg_col, card_bg, border_col, badge_bg, badge_fg, accent_col = "#29180b", "rgba(255,255,255,0.04)", "#f59e0b", "#f59e0b", "#000000", "#fbbf24"
+
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet">
+        <style>
+            * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+            body {{
+                width: 1080px; height: 1080px;
+                background: {bg_col};
+                font-family: 'Hind Siliguri', sans-serif;
+                padding: 65px;
+                display: flex; flex-direction: column; justify-content: space-between;
+            }}
+            .card-box {{
+                flex: 1; background: {card_bg};
+                border: 3px solid {border_col};
+                border-radius: 24px; padding: 55px;
+                display: flex; flex-direction: column; justify-content: space-between;
+                box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            }}
+            .top-row {{ display: flex; justify-content: space-between; align-items: center; }}
+            .badge {{
+                background: {badge_bg}; color: {badge_fg};
+                font-size: 28px; font-weight: 700; padding: 10px 32px; border-radius: 8px;
+            }}
+            .date {{ color: #cbd5e1; font-size: 26px; font-weight: 600; }}
+            .headline {{
+                color: #ffffff; font-size: 64px; font-weight: 700; line-height: 1.35;
+            }}
+            .headline span {{ color: {accent_col}; }}
+            .subtext {{
+                color: #e2e8f0; font-size: 30px; font-weight: 500;
+                border-top: 2px dashed rgba(255,255,255,0.2); padding-top: 25px; line-height: 1.4;
+            }}
+            .footer {{
+                display: flex; justify-content: space-between; align-items: center;
+                color: #94a3b8; font-size: 26px; font-weight: 600;
+                border-top: 2px solid rgba(255,255,255,0.1); padding-top: 25px;
+            }}
+            .brand {{ color: #ffffff; font-weight: 700; }}
+        </style>
+    </head>
+    <body>
+        <div class="card-box">
+            <div class="top-row">
+                <div class="badge">■ {kicker}</div>
+                <div class="date">{bn_date}</div>
+            </div>
+            <div class="headline">
+                {h_main}<br><span>{h_high}</span>
+            </div>
+            <div class="subtext">
+                {subtext}
+            </div>
+            <div class="footer">
+                <div class="brand">দৃষ্টিকোণ | Drishtykon</div>
+                <div>জনতার কাঠগড়া</div>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+
+    output_path = "news_photocard.jpg"
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox"])
+        page = browser.new_page(viewport={"width": 1080, "height": 1080})
+        page.set_content(html, wait_until="networkidle")
+        page.wait_for_timeout(1000)
+        page.screenshot(path=output_path, type="jpeg", quality=95)
+        browser.close()
+    return output_path
+
+# ================= ৮. ফেসবুকে পাবলিশ করা =================
+def publish_to_facebook(content, image_path, is_text_only):
+    if is_text_only:
+        url = f"https://graph.facebook.com/v26.0/{FB_PAGE_ID}/feed"
+        payload = {'message': content, 'access_token': FB_ACCESS_TOKEN}
+        response = requests.post(url, data=payload)
+    else:
+        url = f"https://graph.facebook.com/v26.0/{FB_PAGE_ID}/photos"
+        with open(image_path, "rb") as img_file:
+            payload = {'caption': content, 'access_token': FB_ACCESS_TOKEN}
+            files = {'source': img_file}
+            response = requests.post(url, data=payload, files=files)
+            
+    result = response.json()
+    if response.status_code == 200:
+        print(f"আলহামদুলিল্লাহ সফলভাবে পোস্ট হয়েছে! Post ID: {result.get('id')}")
+    else:
+        raise RuntimeError(f"ফেসবুক পোস্ট এরর: {result}")
+
+# ================= ৯. মূল এক্সিকিউশন =================
+if __name__ == "__main__":
+    is_text_only, kicker, h_main, h_high, subtext, post_text = generate_dynamic_post()
+    
+    if is_text_only:
+        publish_to_facebook(post_text, None, True)
+    else:
+        photocard_path = create_standard_photocard(kicker, h_main, h_high, subtext)
+        publish_to_facebook(post_text, photocard_path, False)
