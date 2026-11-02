@@ -32,3 +32,11 @@ jobs:
           git add posted_history.txt topics.txt || true
           git commit -m "Update posted news history" || exit 0
           git push || true
+          
+      - name: Save history so topics never repeat
+        run: |
+          git config --global user.name "AutoBot"
+          git config --global user.email "bot@example.com"
+          git add posted_history.txt state_tracker.json || true
+          git commit -m "Update posted news history and state" || exit 0
+          git push || true
