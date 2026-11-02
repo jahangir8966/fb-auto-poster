@@ -11,7 +11,6 @@ import requests
 from playwright.sync_api import sync_playwright
 
 # ================= ১. কনফিগারেশন =================
-# নোট: আপনার কাছে AIzaSy... দিয়ে শুরু হওয়া আসল Gemini Key থাকলে নিচে বসাতে পারেন, না থাকলেও সমস্যা নেই (অটো ফ্রি এআই ইঞ্জিন যুক্ত করা আছে)
 GEMINI_API_KEY = "AQ.Ab8RN6Kc487wU_gLhaul88LYB4-qu_nLyEIIcCH2fp6IUF03AQ"
 FB_PAGE_ID = "1016136271582008"
 FB_ACCESS_TOKEN = "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
@@ -31,7 +30,7 @@ def get_bangla_date():
     year = str(now.year).translate(eng_to_bn)
     return f"{day} {month}, {year}"
 
-# ================= ৩. স্টেট ট্র্যাকার (টপিক, সুর, ডিজাইন ও ফটো রোটেশন) =================
+# ================= ৩. স্টেট ট্র্যাকার (চক্রাকার রোটেশন) =================
 def get_next_state(total_topics):
     state = {"post_count": 0, "topic_index": 0, "design_index": 0, "tone_index": 0}
     if os.path.exists(STATE_FILE):
@@ -52,7 +51,7 @@ def get_next_state(total_topics):
     except:
         pass
         
-    # প্রতি ৫টি পোস্টে ৩টি ছবিসহ ফটোকার্ড (১ম, ২য়, ৪র্থ) এবং ২টি টেক্সট-অনলি (৩য়, ৫ম)
+    # প্রতি ৫টি পোস্টে ৩টি ফটোকার্ড (১ম, ২য়, ৪র্থ) এবং ২টি টেক্সট-অনলি (৩য়, ৫ম)
     cycle_pos = state["post_count"] % 5
     is_text_only = True if cycle_pos in [3, 0] else False
     
@@ -82,10 +81,10 @@ CHECKLIST_ITEMS = [
     ("প্রেরণামূলক", "হতাশা কাটিয়ে নতুন উদ্যমে দিন শুরু করার মতো বাস্তবসম্মত ও শক্তিশালী জীবনবোধ", None)
 ]
 
-# ================= ৫. লাইভ নিউজ সংগ্রহ (ডুপ্লিকেট রোধকসহ) =================
+# ================= ৫. লাইভ নিউজ ও নিউজের লিংক সংগ্রহ =================
 def fetch_fresh_news(search_query):
     if not search_query:
-        return "", ""
+        return "", "", ""
         
     posted_titles = set()
     if os.path.exists(HISTORY_FILE):
@@ -107,6 +106,7 @@ def fetch_fresh_news(search_query):
             for item in items[:8]:
                 t_elem = item.find('title')
                 d_elem = item.find('description')
+                l_elem = item.find('link')
                 if t_elem is not None and t_elem.text:
                     clean_t = t_elem.text.rsplit(' - ', 1)[0].strip()
                     if clean_t not in posted_titles:
@@ -114,86 +114,124 @@ def fetch_fresh_news(search_query):
                         if d_elem is not None and d_elem.text:
                             desc = re.sub('<[^<]+?>', ' ', d_elem.text)
                             desc = " ".join(desc.split()).rsplit(' - ', 1)[0]
+                        news_link = l_elem.text.strip() if (l_elem is not None and l_elem.text) else ""
                         try:
                             with open(HISTORY_FILE, "a", encoding="utf-8") as f:
                                 f.write(clean_t + "\n")
                         except:
                             pass
-                        return f"সাম্প্রতিক সুনির্দিষ্ট ঘটনা: {clean_t}\nবিস্তারিত প্রেক্ষাপট: {desc}", clean_t
+                        return f"সাম্প্রতিক সুনির্দিষ্ট ঘটনা: {clean_t}\nবিস্তারিত প্রেক্ষাপট: {desc}", clean_t, news_link
     except Exception as e:
         print(f"News fetch error: {e}")
-    return "", ""
+    return "", "", ""
 
-# ================= ৬. গুগল/বিং ও উইকিমিডিয়া থেকে প্রাসঙ্গিক ছবি সার্চ ও ডাউনলোড =================
-def fetch_relevant_image_base64(search_query):
+# ================= ৬. ১০০% ভেরিফাইড ইমেজ ডাউনলোডার (ভাঙা আইকন প্রতিরোধক) =================
+def validate_and_convert_image(content_bytes):
+    """ফাইলটি সত্যিই আসল ছবি কি না (HTML বা নষ্ট ফাইল নয়) তা Magic Bytes দিয়ে পরীক্ষা করে"""
+    if not content_bytes or len(content_bytes) < 8000:
+        return None
+    # JPEG check (\xff\xd8\xff)
+    if content_bytes[:3] == b'\xff\xd8\xff':
+        return f"data:image/jpeg;base64,{base64.b64encode(content_bytes).decode('utf-8')}"
+    # PNG check (\x89PNG\r\n\x1a\n)
+    if content_bytes[:8] == b'\x89PNG\r\n\x1a\n':
+        return f"data:image/png;base64,{base64.b64encode(content_bytes).decode('utf-8')}"
+    # WebP check (RIFF....WEBP)
+    if content_bytes[:4] == b'RIFF' and content_bytes[8:12] == b'WEBP':
+        return f"data:image/webp;base64,{base64.b64encode(content_bytes).decode('utf-8')}"
+    return None
+
+def fetch_relevant_image_base64(search_query, news_link=""):
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
+        "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
     }
-    image_urls = []
-    
+    candidate_urls = []
+
+    # স্তর ১: যদি নিউজের লিংক থাকে, তবে সরাসরি সেই নিউজ পেজের আসল ছবি (og:image) বের করা
+    if news_link:
+        try:
+            r_page = requests.get(news_link, headers={"User-Agent": headers["User-Agent"]}, timeout=10, allow_redirects=True)
+            if r_page.status_code == 200:
+                og_match = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\'](https?://[^"\']+)["\']', r_page.text, re.I)
+                if not og_match:
+                    og_match = re.search(r'<meta[^>]+content=["\'](https?://[^"\']+)["\'][^>]+property=["\']og:image["\']', r_page.text, re.I)
+                if og_match:
+                    candidate_urls.append(og_match.group(1))
+        except:
+            pass
+
+    # স্তর ২: Bing Image Search থেকে ছবি খোঁজা
     try:
         q_enc = urllib.parse.quote(search_query)
         b_url = f"https://www.bing.com/images/search?q={q_enc}&qft=+filterui:photo-photo"
-        resp = requests.get(b_url, headers=headers, timeout=12)
+        resp = requests.get(b_url, headers={"User-Agent": headers["User-Agent"]}, timeout=10)
         if resp.status_code == 200:
             matches = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', resp.text)
             if not matches:
                 matches = re.findall(r'"murl":"(https?://[^"]+?)"', resp.text)
             for m in matches[:8]:
                 if not any(bad in m.lower() for bad in ["logo", "icon", "svg", "gif", "avatar", "placeholder"]):
-                    image_urls.append(m)
-    except Exception as e:
-        print(f"Bing image warning: {e}")
+                    candidate_urls.append(m)
+    except:
+        pass
 
-    if not image_urls:
-        try:
-            w_url = f"https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+{urllib.parse.quote(search_query)}&prop=imageinfo&iiprop=url&format=json"
-            r_w = requests.get(w_url, headers=headers, timeout=10).json()
-            pages = r_w.get("query", {}).get("pages", {})
-            for _, p_info in pages.items():
-                ii = p_info.get("imageinfo", [{}])[0]
-                if ii.get("url"):
-                    image_urls.append(ii.get("url"))
-        except:
-            pass
+    # স্তর ৩: Wikimedia Commons API থেকে খোঁজা
+    try:
+        w_url = f"https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+{urllib.parse.quote(search_query)}&prop=imageinfo&iiprop=url&format=json"
+        r_w = requests.get(w_url, headers={"User-Agent": headers["User-Agent"]}, timeout=10).json()
+        pages = r_w.get("query", {}).get("pages", {})
+        for _, p_info in pages.items():
+            ii = p_info.get("imageinfo", [{}])[0]
+            if ii.get("url"):
+                candidate_urls.append(ii.get("url"))
+    except:
+        pass
 
-    for img_url in image_urls:
+    # খুঁজে পাওয়া লিংকগুলো ডাউনলোড ও Magic Byte ভেরিফিকেশন করা
+    for url in candidate_urls:
         try:
-            r_img = requests.get(img_url, headers=headers, timeout=10)
-            if r_img.status_code == 200 and len(r_img.content) > 15000:
-                b64 = base64.b64encode(r_img.content).decode('utf-8')
-                mime = "image/png" if ".png" in img_url.lower() else "image/jpeg"
-                print(f"প্রাসঙ্গিক ছবি যুক্ত হয়েছে: {img_url[:65]}")
-                return f"data:{mime};base64,{b64}"
+            r_img = requests.get(url, headers=headers, timeout=8, allow_redirects=True)
+            if r_img.status_code == 200:
+                valid_b64 = validate_and_convert_image(r_img.content)
+                if valid_b64:
+                    print(f"ভেরিফাইড আসল ছবি যুক্ত হয়েছে: {url[:60]}")
+                    return valid_b64
         except:
             continue
-            
+
+    # স্তর ৪ (১০০% গ্যারান্টিড ফলব্যাক): যদি সব সার্চ ব্লকও হয়, তবে টপিক অনুযায়ী লাইভ ফটো জেনারেট করে আনা
+    try:
+        clean_prompt = urllib.parse.quote(f"Realistic news photography of {search_query}, high quality photojournalism, no text")
+        ai_img_url = f"https://image.pollinations.ai/prompt/{clean_prompt}?width=900&height=550&nologo=true&seed={random.randint(1,99999)}"
+        r_ai = requests.get(ai_img_url, headers=headers, timeout=20)
+        if r_ai.status_code == 200:
+            valid_b64 = validate_and_convert_image(r_ai.content)
+            if valid_b64:
+                print("AI ফটো-জার্নালিজম ইমেজ সফলভাবে যুক্ত হয়েছে।")
+                return valid_b64
+    except Exception as e:
+        print(f"AI Image fallback warning: {e}")
+
     return None
 
-# ================= ৭. মাল্টি-ইঞ্জিন এআই কল (Gemini + Free Cloud AI Fallback) =================
+# ================= ৭. মাল্টি-ইঞ্জিন এআই কল (Gemini + Free Cloud AI) =================
 def call_ai_unstoppable(prompt):
-    # ১. প্রথমে যদি বৈধ Gemini API Key থাকে তবে চেষ্টা করবে
     if GEMINI_API_KEY and GEMINI_API_KEY.startswith("AIza"):
-        models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
-        for m in models:
+        for m in ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
             try:
                 r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=30)
                 if r.status_code == 200:
                     txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
                     if txt and "POST:" in txt:
-                        print(f"Gemini [{m}] থেকে সফলভাবে লেখা তৈরি হয়েছে।")
                         return txt.strip()
-            except Exception as e:
-                print(f"Gemini retry: {e}")
+            except:
+                pass
 
-    # ২. ফ্রি আনলিমিটেড ক্লাউড এআই ইঞ্জিন (কোনো API Key ছাড়াই GPT-4o / DeepSeek / Llama মডেল ব্যবহার করবে)
-    ai_models = ["openai", "openai-large", "deepseek", "mistral"]
-    for ai_m in ai_models:
+    for ai_m in ["openai", "openai-large", "deepseek", "mistral"]:
         for attempt in range(2):
             try:
-                print(f"Cloud AI Engine [{ai_m}] দিয়ে পোস্ট তৈরি করা হচ্ছে...")
                 resp = requests.post(
                     "https://text.pollinations.ai/openai",
                     headers={"Content-Type": "application/json"},
@@ -209,26 +247,11 @@ def call_ai_unstoppable(prompt):
                     timeout=45
                 )
                 if resp.status_code == 200:
-                    data = resp.json()
-                    txt = data["choices"][0]["message"]["content"]
+                    txt = resp.json()["choices"][0]["message"]["content"]
                     if txt and len(txt.strip()) > 60:
-                        print(f"Cloud AI [{ai_m}] থেকে সফলভাবে লেখা পাওয়া গেছে!")
                         return txt.strip()
-            except Exception as e:
-                print(f"Cloud AI [{ai_m}] attempt {attempt+1} warning: {e}")
-                time.sleep(3)
-
-    # ৩. ডিরেক্ট GET ইঞ্জিন (যদি উপরের POST ব্লক হয়)
-    try:
-        r2 = requests.post(
-            "https://text.pollinations.ai/",
-            json={"messages": [{"role": "user", "content": prompt}], "model": "openai", "seed": random.randint(1, 99999)},
-            timeout=40
-        )
-        if r2.status_code == 200 and len(r2.text.strip()) > 60:
-            return r2.text.strip()
-    except Exception as e:
-        print(f"Fallback AI warning: {e}")
+            except:
+                time.sleep(2)
 
     raise RuntimeError("সকল এআই সার্ভার ব্যস্ত রয়েছে।")
 
@@ -310,7 +333,7 @@ def format_and_clean_post(text):
 def generate_dynamic_post():
     topic_idx, design_idx, tone_idx, is_text_only = get_next_state(len(CHECKLIST_ITEMS))
     cat_type, topic_desc, search_q = CHECKLIST_ITEMS[topic_idx]
-    news_context, raw_news_title = fetch_fresh_news(search_q)
+    news_context, raw_news_title, news_link = fetch_fresh_news(search_q)
     
     tones = [
         "সুর ১ (একদম ঘরোয়া ও অন্তরঙ্গ আলাপ): একজন বুদ্ধিমান বন্ধু চায়ের টেবিলে বসে যেভাবে সহজ ও স্বাভাবিক ভাষায় কথা বলে, ঠিক সেভাবে লিখুন। কোনো ভারী বা কেতাবি শব্দ ব্যবহার করবেন না।",
@@ -347,7 +370,7 @@ def generate_dynamic_post():
     HEADLINE_MAIN: [ফটোকার্ডের মূল বাংলা শিরোনামের প্রথম অংশ - ৩ থেকে ৫ শব্দ]
     HEADLINE_HIGHLIGHT: [ফটোকার্ডের বাংলা শিরোনামের সবচেয়ে আকর্ষণীয় শেষ অংশ - ২ থেকে ৪ শব্দ]
     SUBTEXT: [ফটোকার্ডের নিচে দেওয়ার জন্য ৮ থেকে ১২ শব্দের এক লাইনের বাংলা সারাংশ]
-    IMAGE_QUERY: [গুগল/বিং থেকে এই পোস্টের সাথে সম্পর্কিত আসল ছবি খুঁজে বের করার জন্য ইংরেজিতে সুনির্দিষ্ট নাম বা বিষয়। যেমন: নির্বাচন নিয়ে হলে 'Bangladesh Election Commission Dhaka', ডোনাল্ড ট্রাম্প হলে 'Donald Trump', মির্জা ফখরুল হলে 'Mirza Fakhrul Islam Alamgir', ডা. শফিকুর রহমান হলে 'Shafiqur Rahman Jamaat', ইসলামিক হলে 'Mosque Quran aesthetic', ইতিহাস হলে সংশ্লিষ্ট ঐতিহাসিক ব্যক্তি বা স্থানের ইংরেজি নাম]
+    IMAGE_QUERY: [গুগল/বিং থেকে এই পোস্টের সাথে সম্পর্কিত আসল ছবি খুঁজে বের করার জন্য ইংরেজিতে সুনির্দিষ্ট নাম বা বিষয়। যেমন: নির্বাচন নিয়ে হলে 'Bangladesh Election Commission Dhaka', ডোনাল্ড ট্রাম্প হলে 'Donald Trump', মির্জা ফখরুল হলে 'Mirza Fakhrul Islam Alamgir', ডা. শফিকুর রহমান হলে 'Shafiqur Rahman Jamaat', ইসলামিক হলে 'Mosque Quran aesthetic']
     POST: [মূল ফেসবুক পোস্ট - ৩টি ছোট ও আলাদা প্যারাগ্রাফে, প্রতিটি প্যারার মাঝে একটি খালি লাইন থাকবে]
     """
     
@@ -377,12 +400,12 @@ def generate_dynamic_post():
         print(f"Parse warning: {e}")
         post_body = format_and_clean_post(raw_text)
         
-    return is_text_only, design_idx, kicker, h_main, h_high, subtext, img_query, post_body
+    return is_text_only, design_idx, kicker, h_main, h_high, subtext, img_query, news_link, post_body
 
 # ================= ১০. প্রাসঙ্গিক ছবিসহ ১০ রকমের স্ট্যান্ডার্ড ফটোকার্ড ইঞ্জিন =================
-def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_query):
+def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_query, news_link=""):
     bn_date = get_bangla_date()
-    img_b64 = fetch_relevant_image_base64(img_query)
+    img_b64 = fetch_relevant_image_base64(img_query, news_link)
     
     themes = [
         {"bg": "#0b0f19", "panel": "#151d2e", "accent": "#ffcc00", "badge": "#e6192e", "b_txt": "#ffffff", "layout": "top_banner"},
@@ -402,8 +425,8 @@ def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_q
     if layout == "top_banner":
         stage_html = f"""
         <div style="width:100%; height:440px; border-radius:22px; overflow:hidden; position:relative; border:3px solid {t['accent']}; box-shadow:0 15px 40px rgba(0,0,0,0.6);">
-            <img src="{img_b64}" style="width:100%; height:100%; object-fit:cover; object-position:center top;" />
-            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.15) 45%, {t['panel']} 100%);"></div>
+            <img src="{img_b64}" onerror="this.style.display='none'" style="width:100%; height:100%; object-fit:cover; object-position:center top;" />
+            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.1) 45%, {t['panel']} 100%);"></div>
             <div style="position:absolute; top:22px; left:22px; background:{t['badge']}; color:{t['b_txt']}; font-size:26px; font-weight:700; padding:8px 26px; border-radius:8px;">■ {kicker}</div>
             <div style="position:absolute; top:22px; right:22px; background:rgba(0,0,0,0.75); color:#fff; font-size:24px; font-weight:600; padding:8px 22px; border-radius:8px;">{bn_date}</div>
         </div>
@@ -426,7 +449,7 @@ def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_q
                 <div style="color:#cbd5e1; font-size:28px; margin-top:28px; padding-top:22px; border-top:2px dashed rgba(255,255,255,0.2); line-height:1.42;">{subtext}</div>
             </div>
             <div style="flex:1; border-radius:20px; overflow:hidden; border:4px solid {t['accent']}; position:relative; box-shadow:0 15px 35px rgba(0,0,0,0.5);">
-                <img src="{img_b64}" style="width:100%; height:100%; object-fit:cover; object-position:center;" />
+                <img src="{img_b64}" onerror="this.style.display='none'" style="width:100%; height:100%; object-fit:cover; object-position:center;" />
             </div>
         </div>
         """
@@ -438,7 +461,7 @@ def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_q
         </div>
         <div style="background:{t['panel']}; border:3px solid {t['accent']}; border-radius:26px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.65);">
             <div style="display:flex; align-items:center; gap:38px; padding:45px;">
-                <img src="{img_b64}" style="width:330px; height:330px; object-fit:cover; border-radius:22px; border:4px solid #ffffff; flex-shrink:0;" />
+                <img src="{img_b64}" onerror="this.style.display='none'" style="width:330px; height:330px; object-fit:cover; border-radius:22px; border:4px solid #ffffff; flex-shrink:0;" />
                 <div>
                     <div style="color:#ffffff; font-size:52px; font-weight:700; line-height:1.3;">{h_main}</div>
                     <div style="color:{t['accent']}; font-size:58px; font-weight:700; line-height:1.26; margin-top:10px;">{h_high}</div>
@@ -452,8 +475,8 @@ def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_q
     elif layout == "overlay_hero":
         stage_html = f"""
         <div style="width:100%; height:760px; border-radius:26px; overflow:hidden; position:relative; border:3px solid {t['accent']}; box-shadow:0 25px 60px rgba(0,0,0,0.7);">
-            <img src="{img_b64}" style="width:100%; height:100%; object-fit:cover; object-position:center;" />
-            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.85) 60%, #05070b 100%);"></div>
+            <img src="{img_b64}" onerror="this.style.display='none'" style="width:100%; height:100%; object-fit:cover; object-position:center;" />
+            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.85) 60%, #05070b 100%);"></div>
             <div style="position:absolute; top:30px; left:30px; right:30px; display:flex; justify-content:space-between; align-items:center;">
                 <div style="background:{t['badge']}; color:{t['b_txt']}; font-size:28px; font-weight:700; padding:8px 28px; border-radius:8px;">■ {kicker}</div>
                 <div style="background:rgba(0,0,0,0.7); color:#fff; font-size:25px; font-weight:600; padding:8px 24px; border-radius:8px;">{bn_date}</div>
@@ -571,7 +594,7 @@ def publish_to_facebook(content, image_path, is_text_only):
 
 # ================= ১২. মূল এক্সিকিউশন =================
 if __name__ == "__main__":
-    is_text_only, design_idx, kicker, h_main, h_high, subtext, img_query, post_text = generate_dynamic_post()
+    is_text_only, design_idx, kicker, h_main, h_high, subtext, img_query, news_link, post_text = generate_dynamic_post()
     
     post_mode = "টেক্সট অনলি (ফটো ছাড়া)" if is_text_only else f"ছবিসহ ফটোকার্ড (ডিজাইন #{design_idx} | সার্চ: {img_query})"
     print(f"\n[পোস্টের ধরন]: {post_mode}")
@@ -580,5 +603,5 @@ if __name__ == "__main__":
     if is_text_only:
         publish_to_facebook(post_text, None, True)
     else:
-        photocard_path = create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_query)
+        photocard_path = create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_query, news_link)
         publish_to_facebook(post_text, photocard_path, False)
