@@ -1,4 +1,4 @@
-name: Daily 12 Auto Posts
+name: Daily Quotes & Reels Auto Poster
 
 on:
   workflow_dispatch:
@@ -12,31 +12,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python & FFmpeg
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Install System FFmpeg & Dependencies
         run: |
-          pip install requests google-genai playwright
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install requests playwright edge-tts
           playwright install --with-deps chromium
 
       - name: Run Auto Poster
         run: python auto_poster.py
 
-      - name: Save history so topics never repeat
-        run: |
-          git config --global user.name "AutoBot"
-          git config --global user.email "bot@example.com"
-          git add posted_history.txt topics.txt || true
-          git commit -m "Update posted news history" || exit 0
-          git push || true
-          
-      - name: Save history so topics never repeat
+      - name: Save state history
         run: |
           git config --global user.name "AutoBot"
           git config --global user.email "bot@example.com"
           git add posted_history.txt state_tracker.json || true
-          git commit -m "Update posted news history and state" || exit 0
+          git commit -m "Update quotes history and state" || exit 0
           git push || true
