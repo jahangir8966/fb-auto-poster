@@ -11,6 +11,7 @@ import requests
 from playwright.sync_api import sync_playwright
 
 # ================= ১. কনফিগারেশন =================
+# নোট: আপনার কাছে AIzaSy... দিয়ে শুরু হওয়া আসল Gemini Key থাকলে নিচে বসাতে পারেন, না থাকলেও সমস্যা নেই (অটো ফ্রি এআই ইঞ্জিন যুক্ত করা আছে)
 GEMINI_API_KEY = "AQ.Ab8RN6Kc487wU_gLhaul88LYB4-qu_nLyEIIcCH2fp6IUF03AQ"
 FB_PAGE_ID = "1016136271582008"
 FB_ACCESS_TOKEN = "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
@@ -30,7 +31,7 @@ def get_bangla_date():
     year = str(now.year).translate(eng_to_bn)
     return f"{day} {month}, {year}"
 
-# ================= ৩. স্টেট ট্র্যাকার (যাতে টপিক, টোন, ডিজাইন ও ফটো কখনো রিপিট বা মিস না হয়) =================
+# ================= ৩. স্টেট ট্র্যাকার (টপিক, সুর, ডিজাইন ও ফটো রোটেশন) =================
 def get_next_state(total_topics):
     state = {"post_count": 0, "topic_index": 0, "design_index": 0, "tone_index": 0}
     if os.path.exists(STATE_FILE):
@@ -51,8 +52,7 @@ def get_next_state(total_topics):
     except:
         pass
         
-    # প্রতি ৫টি পোস্টে ৩টি ফটোকার্ড (৬০%) এবং ২টি টেক্সট-অনলি (৪০%)। কখনোই পরপর ২টির বেশি টেক্সট যাবে না!
-    # পজিশন ১, ২, ৪ = ফটোকার্ড | পজিশন ৩, ৫ = টেক্সট পোস্ট
+    # প্রতি ৫টি পোস্টে ৩টি ছবিসহ ফটোকার্ড (১ম, ২য়, ৪র্থ) এবং ২টি টেক্সট-অনলি (৩য়, ৫ম)
     cycle_pos = state["post_count"] % 5
     is_text_only = True if cycle_pos in [3, 0] else False
     
@@ -60,13 +60,12 @@ def get_next_state(total_topics):
 
 # ================= ৪. আপনার দেওয়া সম্পূর্ণ চেকলিস্ট (খেলা বাদে ও ভাইরাল রাজনীতিসহ) =================
 CHECKLIST_ITEMS = [
-    # রাজনীতি ও সংবাদ
     ("ভাইরাল রাজনীতি", "সমসাময়িক ফেসবুকে সবচেয়ে আলোচিত ও ভাইরাল রাজনৈতিক বিতর্ক নিয়ে ক্ষুরধার বিশ্লেষণ", "বিএনপি সরকার OR জামায়াতে ইসলামী OR এনসিপি"),
     ("রাজনীতি ও সংবাদ", "আজকের ইস্যু: কী ঘটল এবং কেন এটি সাধারণ মানুষের জন্য গুরুত্বপূর্ণ (১ মিনিটের সহজ বিশ্লেষণ)", "বাংলাদেশ রাজনীতি OR নির্বাচন কমিশন OR সংস্কার"),
     ("ইতিহাস ও তথ্য", "আপনি জানেন কি? — চমকে দেওয়ার মতো একটি ঐতিহাসিক সত্য বা অজানা তথ্য", None),
     ("ধর্মীয় ও নৈতিক", "ইসলামিক রিমাইন্ডার: কুরআনের একটি আয়াত বা হাদিসের সহজ ও জীবনঘনিষ্ঠ ব্যাখ্যা", None),
     ("রাজনীতি ও সংবাদ", "ক্ষমতাসীন দলের নেতাদের সাম্প্রতিক বক্তব্য বনাম মাঠের আসল বাস্তবতা", "মির্জা ফখরুল OR রিজভী OR আমীর খসরু বক্তব্য"),
-    ("তরুণদের জন্য", "তরুণদের ক্যারিয়ার ও স্কিল ডেভেলপমেন্ট: ডিগ্রির চেয়ে বাস্তব দক্ষতা কেন বেশি জরুরি (নির্দিষ্ট উদাহরণসহ)", None),
+    ("তরুণদের জন্য", "তরুণদের ক্যারিয়ার ও স্কিল ডেভেলপমেন্ট: বাস্তব দক্ষতা অর্জনের কার্যকর গাইডলাইন", None),
     ("সামাজিক ইস্যু", "দুর্নীতি, জবাবদিহিতা ও সরকারি অফিস-আদালতে সাধারণ মানুষের ভোগান্তি নিয়ে সরাসরি কথা", "দুর্নীতি দুদক OR সচিবালয় OR আদালত বাংলাদেশ"),
     ("এনগেজমেন্ট পোস্ট", "চলমান একটি জাতীয় ইস্যু তুলে ধরে দুটি অপশনের মধ্যে পাঠকদের রায় জানতে চাওয়া পোস্ট", "বাংলাদেশ সমসাময়িক রাজনীতি"),
     ("রাজনীতি ও সংবাদ", "জামায়াতে ইসলামী ও এনসিপি নেতাদের সাম্প্রতিক জনবান্ধব অবস্থান ও সংস্কার ভাবনা", "ডা. শফিকুর রহমান OR গোলাম পরওয়ার OR নাহিদ ইসলাম OR হাসনাত আব্দুল্লাহ"),
@@ -133,7 +132,6 @@ def fetch_relevant_image_base64(search_query):
     }
     image_urls = []
     
-    # ধাপ ১: Bing Image Search থেকে প্রাসঙ্গিক ছবি খোঁজা
     try:
         q_enc = urllib.parse.quote(search_query)
         b_url = f"https://www.bing.com/images/search?q={q_enc}&qft=+filterui:photo-photo"
@@ -148,7 +146,6 @@ def fetch_relevant_image_base64(search_query):
     except Exception as e:
         print(f"Bing image warning: {e}")
 
-    # ধাপ ২: যদি না পাওয়া যায়, তবে DuckDuckGo / Wikimedia API থেকে খোঁজা
     if not image_urls:
         try:
             w_url = f"https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+{urllib.parse.quote(search_query)}&prop=imageinfo&iiprop=url&format=json"
@@ -161,7 +158,6 @@ def fetch_relevant_image_base64(search_query):
         except:
             pass
 
-    # ধাপ ৩: ছবি ডাউনলোড করে Base64 করা
     for img_url in image_urls:
         try:
             r_img = requests.get(img_url, headers=headers, timeout=10)
@@ -175,45 +171,69 @@ def fetch_relevant_image_base64(search_query):
             
     return None
 
-# ================= ৭. ডুয়াল-ইঞ্জিন জেমিনি এপিআই কল (REST + SDK) =================
-def call_gemini_reliable(prompt):
-    models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
-    
-    # ইঞ্জিন ১: Direct REST API (সবচেয়ে স্থিতিশীল)
-    for m in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
-        payload = {"contents": [{"parts": [{"text": prompt}]}]}
-        for attempt in range(2):
+# ================= ৭. মাল্টি-ইঞ্জিন এআই কল (Gemini + Free Cloud AI Fallback) =================
+def call_ai_unstoppable(prompt):
+    # ১. প্রথমে যদি বৈধ Gemini API Key থাকে তবে চেষ্টা করবে
+    if GEMINI_API_KEY and GEMINI_API_KEY.startswith("AIza"):
+        models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
+        for m in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
             try:
-                r = requests.post(url, json=payload, timeout=35)
+                r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=30)
                 if r.status_code == 200:
-                    data = r.json()
-                    txt = data["candidates"][0]["content"]["parts"][0]["text"]
-                    if txt and len(txt.strip()) > 50:
+                    txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    if txt and "POST:" in txt:
+                        print(f"Gemini [{m}] থেকে সফলভাবে লেখা তৈরি হয়েছে।")
                         return txt.strip()
             except Exception as e:
-                print(f"REST [{m}] retry: {e}")
-                time.sleep(3)
+                print(f"Gemini retry: {e}")
 
-    # ইঞ্জিন ২: google-genai SDK
-    try:
-        from google import genai
-        client = genai.Client(api_key=GEMINI_API_KEY)
-        for m in models:
+    # ২. ফ্রি আনলিমিটেড ক্লাউড এআই ইঞ্জিন (কোনো API Key ছাড়াই GPT-4o / DeepSeek / Llama মডেল ব্যবহার করবে)
+    ai_models = ["openai", "openai-large", "deepseek", "mistral"]
+    for ai_m in ai_models:
+        for attempt in range(2):
             try:
-                resp = client.models.generate_content(model=m, contents=prompt)
-                if resp and resp.text and len(resp.text.strip()) > 50:
-                    return resp.text.strip()
-            except:
+                print(f"Cloud AI Engine [{ai_m}] দিয়ে পোস্ট তৈরি করা হচ্ছে...")
+                resp = requests.post(
+                    "https://text.pollinations.ai/openai",
+                    headers={"Content-Type": "application/json"},
+                    json={
+                        "model": ai_m,
+                        "messages": [
+                            {"role": "system", "content": "তুমি বাংলাদেশের একজন জনপ্রিয় কলামিস্ট ও লেখক। একদম মানুষের মতো প্রাকৃতিক ও ঝরঝরে বাংলায় লেখো।"},
+                            {"role": "user", "content": prompt}
+                        ],
+                        "temperature": 0.8,
+                        "seed": random.randint(1, 999999)
+                    },
+                    timeout=45
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    txt = data["choices"][0]["message"]["content"]
+                    if txt and len(txt.strip()) > 60:
+                        print(f"Cloud AI [{ai_m}] থেকে সফলভাবে লেখা পাওয়া গেছে!")
+                        return txt.strip()
+            except Exception as e:
+                print(f"Cloud AI [{ai_m}] attempt {attempt+1} warning: {e}")
                 time.sleep(3)
-    except Exception as e:
-        print(f"SDK fallback error: {e}")
 
-    raise RuntimeError("জেমিনি এপিআই থেকে উত্তর পাওয়া যায়নি।")
+    # ৩. ডিরেক্ট GET ইঞ্জিন (যদি উপরের POST ব্লক হয়)
+    try:
+        r2 = requests.post(
+            "https://text.pollinations.ai/",
+            json={"messages": [{"role": "user", "content": prompt}], "model": "openai", "seed": random.randint(1, 99999)},
+            timeout=40
+        )
+        if r2.status_code == 200 and len(r2.text.strip()) > 60:
+            return r2.text.strip()
+    except Exception as e:
+        print(f"Fallback AI warning: {e}")
+
+    raise RuntimeError("সকল এআই সার্ভার ব্যস্ত রয়েছে।")
 
 # ================= ৮. পূর্বের সকল কারেকশনসহ মাস্টার ক্লিনার ও পরিমিত স্ল্যাশ ফিল্টার =================
 def apply_minimal_slash_filter(text):
-    # শুধুমাত্র অতি-সংবেদনশীল সহিংস শব্দে স্ল্যাশ বসবে (বিএনপি বা সাধারণ শব্দে কখনোই নয়)
     extreme_words = {
         "হত্যাকাণ্ড": "হ/ত্যাকাণ্ড",
         "হত্যাযজ্ঞ": "হ/ত্যাযজ্ঞ",
@@ -227,7 +247,6 @@ def apply_minimal_slash_filter(text):
         "চাঁদাবাজ": "চাঁ/দাবাজ",
         "বোমাবাজি": "বো/মাবাজি"
     }
-    # অতিরিক্ত স্ল্যাশ থাকলে তা পরিষ্কার করা
     text = text.replace("বিএ/নপি", "বিএনপি").replace("আ/ওয়ামী", "আওয়ামী").replace("আ/ওয়ামী", "আওয়ামী")
     text = text.replace("মা/মলা", "মামলা").replace("হা/মলা", "হামলা").replace("শা/স্তি", "শাস্তি").replace("অপরা/ধ", "অপরাধ")
     text = text.replace("দ/খল", "দখল").replace("দু/র্নীতি", "দুর্নীতি").replace("সং/ঘর্ষ", "সংঘর্ষ").replace("হু/মকি", "হুমকি")
@@ -237,12 +256,9 @@ def apply_minimal_slash_filter(text):
     return text.replace("//", "/")
 
 def format_and_clean_post(text):
-    # ১. লম্বা ড্যাশ মুছে ফেলা
     text = text.replace("—", ", ").replace("–", ", ").replace(" - ", ", ")
-    # ২. শুরুতে তারিখ থাকলে কেটে ফেলা
     text = re.sub(r'^(আজ\s+)?[০-৯]{1,2}(ই|শে|রা|ঠা|এ)?\s+[অ-হড়ঢ়য়ংঁ]+\s*,?\s*[০-৯]{4}\s*(সালের|তারিখের|তারিখে)?\s*(প্রকাশিত\s*)?(খবর\s*অনুযায়ী|খবরে)?[।,:\-\s]*', '', text.strip())
     
-    # ৩. রাজনৈতিক ও যান্ত্রিক শব্দ সংশোধন
     replacements = {
         "তথাকথিত বিরোধী দল বিএনপি": "ক্ষমতাসীন বিএনপি",
         "বিরোধী দল বিএনপি": "ক্ষমতাসীন বিএনপি",
@@ -296,7 +312,6 @@ def generate_dynamic_post():
     cat_type, topic_desc, search_q = CHECKLIST_ITEMS[topic_idx]
     news_context, raw_news_title = fetch_fresh_news(search_q)
     
-    # ৬টি সম্পূর্ণ ভিন্ন মানবিক লেখার সুর (যাতে প্রতিটি পোস্টের সুর আলাদা হয়)
     tones = [
         "সুর ১ (একদম ঘরোয়া ও অন্তরঙ্গ আলাপ): একজন বুদ্ধিমান বন্ধু চায়ের টেবিলে বসে যেভাবে সহজ ও স্বাভাবিক ভাষায় কথা বলে, ঠিক সেভাবে লিখুন। কোনো ভারী বা কেতাবি শব্দ ব্যবহার করবেন না।",
         "সুর ২ (সোজা কথার তীক্ষ্ণ খোঁচা): কোনো ভণিতা না করে প্রথম লাইনেই মূল অসঙ্গতি বা ভণ্ডামিকে চোখে আঙুল দিয়ে দেখিয়ে দিন। ছোট ছোট পাঞ্চি বাক্যে লিখুন।",
@@ -308,7 +323,7 @@ def generate_dynamic_post():
     selected_tone = tones[tone_idx]
 
     prompt = f"""
-    তুমি "দৃষ্টিকোণ" ফেসবুক পেজের লেখক। তোমার লেখা পড়লে যেন ১০০% মনে হয় একজন রক্ত-মাংসের সচেতন মানুষ নিজে কিবোর্ডে টাইপ করে স্ট্যাটাস দিয়েছে। কোনো এআই বা রোবটিক ভাব থাকা চলবে না।
+    তুমি "দৃষ্টিকোণ" ফেসবুক পেজের জনপ্রিয় লেখক। তোমার লেখা পড়লে যেন ১০০% মনে হয় একজন রক্ত-মাংসের সচেতন মানুষ নিজে কিবোর্ডে টাইপ করে স্ট্যাটাস দিয়েছে। কোনো এআই বা রোবটিক ভাব থাকা চলবে না।
 
     আজকের নির্ধারিত বিভাগ: {cat_type}
     আজকের সুনির্দিষ্ট টপিক: {topic_desc}
@@ -327,16 +342,16 @@ def generate_dynamic_post():
     - লেখার ভেতর কোনো লম্বা ড্যাশ (— বা –) দেবে না। শুরুতে কোনো তারিখ দেবে না।
     - 'বিএনপি' বা সাধারণ শব্দের মাঝখানে কোনো '/' চিহ্ন দেবে না। শুধু চরম সহিংস শব্দ (যেমন: হ/ত্যা, খু/ন, চাঁ/দাবাজি) থাকলে '/' দেবে।
 
-    ✅ আউটপুট ফরম্যাট (হুবহু নিচের ৬টি অংশে উত্তর দেবে):
-    KICKER: [ফটোকার্ডের একদম উপরে দেওয়ার জন্য ২-৩ শব্দের ক্যাটাগরি]
-    HEADLINE_MAIN: [ফটোকার্ডের মূল শিরোনামের প্রথম অংশ - ৩ থেকে ৫ শব্দ]
-    HEADLINE_HIGHLIGHT: [ফটোকার্ডের শিরোনামের সবচেয়ে আকর্ষণীয় শেষ অংশ - ২ থেকে ৪ শব্দ]
-    SUBTEXT: [ফটোকার্ডের নিচে দেওয়ার জন্য ৮ থেকে ১২ শব্দের এক লাইনের সারাংশ]
-    IMAGE_QUERY: [গুগল/বিং থেকে এই পোস্টের সাথে সম্পর্কিত আসল ছবি খুঁজে বের করার জন্য ইংরেজিতে সুনির্দিষ্ট নাম বা বিষয়। যেমন: নির্বাচন নিয়ে হলে 'Bangladesh Election Commission building', ডোনাল্ড ট্রাম্প হলে 'Donald Trump speech', তারেক রহমান হলে 'Tarique Rahman BNP', ডা. শফিকুর রহমান হলে 'Shafiqur Rahman Jamaat', ইসলামিক হলে 'Mosque Quran aesthetic', ইতিহাস হলে সংশ্লিষ্ট ঐতিহাসিক ব্যক্তি বা স্থানের ইংরেজি নাম]
+    ✅ আউটপুট ফরম্যাট (হুবহু নিচের ৬টি অংশে উত্তর দেবে, লাইনের শুরুতে ইংরেজি কিউওয়ার্ডগুলো ঠিক রাখবে):
+    KICKER: [ফটোকার্ডের একদম উপরে দেওয়ার জন্য ২-৩ শব্দের বাংলা ক্যাটাগরি]
+    HEADLINE_MAIN: [ফটোকার্ডের মূল বাংলা শিরোনামের প্রথম অংশ - ৩ থেকে ৫ শব্দ]
+    HEADLINE_HIGHLIGHT: [ফটোকার্ডের বাংলা শিরোনামের সবচেয়ে আকর্ষণীয় শেষ অংশ - ২ থেকে ৪ শব্দ]
+    SUBTEXT: [ফটোকার্ডের নিচে দেওয়ার জন্য ৮ থেকে ১২ শব্দের এক লাইনের বাংলা সারাংশ]
+    IMAGE_QUERY: [গুগল/বিং থেকে এই পোস্টের সাথে সম্পর্কিত আসল ছবি খুঁজে বের করার জন্য ইংরেজিতে সুনির্দিষ্ট নাম বা বিষয়। যেমন: নির্বাচন নিয়ে হলে 'Bangladesh Election Commission Dhaka', ডোনাল্ড ট্রাম্প হলে 'Donald Trump', মির্জা ফখরুল হলে 'Mirza Fakhrul Islam Alamgir', ডা. শফিকুর রহমান হলে 'Shafiqur Rahman Jamaat', ইসলামিক হলে 'Mosque Quran aesthetic', ইতিহাস হলে সংশ্লিষ্ট ঐতিহাসিক ব্যক্তি বা স্থানের ইংরেজি নাম]
     POST: [মূল ফেসবুক পোস্ট - ৩টি ছোট ও আলাদা প্যারাগ্রাফে, প্রতিটি প্যারার মাঝে একটি খালি লাইন থাকবে]
     """
     
-    raw_text = call_gemini_reliable(prompt)
+    raw_text = call_ai_unstoppable(prompt)
     
     kicker = cat_type
     h_main = "দৃষ্টিকোণ বিশ্লেষণ"
@@ -369,7 +384,6 @@ def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_q
     bn_date = get_bangla_date()
     img_b64 = fetch_relevant_image_base64(img_query)
     
-    # ১০টি স্বতন্ত্র কালার ও থিম কনফিগারেশন (১ থেকে ১০ পর্যন্ত ক্রমানুসারে ঘুরবে)
     themes = [
         {"bg": "#0b0f19", "panel": "#151d2e", "accent": "#ffcc00", "badge": "#e6192e", "b_txt": "#ffffff", "layout": "top_banner"},
         {"bg": "#140508", "panel": "#290a11", "accent": "#ffbe0b", "badge": "#ffbe0b", "b_txt": "#000000", "layout": "split_right"},
