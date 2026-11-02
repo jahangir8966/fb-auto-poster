@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import time
 import base64
 import random
@@ -8,7 +9,6 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 import requests
 from playwright.sync_api import sync_playwright
-from google import genai
 
 # ================= ১. কনফিগারেশন =================
 GEMINI_API_KEY = "AQ.Ab8RN6Kc487wU_gLhaul88LYB4-qu_nLyEIIcCH2fp6IUF03AQ"
@@ -16,6 +16,7 @@ FB_PAGE_ID = "1016136271582008"
 FB_ACCESS_TOKEN = "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
 
 HISTORY_FILE = "posted_history.txt"
+STATE_FILE = "state_tracker.json"
 
 # ================= ২. বাংলা তারিখ তৈরি করা =================
 def get_bangla_date():
@@ -29,28 +30,64 @@ def get_bangla_date():
     year = str(now.year).translate(eng_to_bn)
     return f"{day} {month}, {year}"
 
-# ================= ৩. লাইভ নিউজ ও চেকলিস্ট থেকে র্যান্ডম টপিক নির্বাচন =================
-def select_random_checklist_topic():
-    checklist_categories = [
-        ("ভাইরাল রাজনীতি", "সমসাময়িক ফেসবুকে সবচেয়ে ভাইরাল রাজনৈতিক ইস্যু ও জনগণের তর্ক-বিতর্কের ক্ষুরধার বিশ্লেষণ", True),
-        ("রাজনীতি ও সংবাদ", "চলমান রাজনৈতিক ঘটনার এক মিনিটের সহজ বিশ্লেষণ — কী ঘটল এবং কেন এটি গুরুত্বপূর্ণ", True),
-        ("রাজনীতি ও সংবাদ", "সপ্তাহের প্রধান রাজনৈতিক সমীকরণ ও পর্দার আড়ালের খবর", True),
-        ("রাজনীতি ও সংবাদ", "সমসাময়িক রাজনৈতিক ঘটনার ইতিহাস ও প্রেক্ষাপট", True),
-        ("অর্থনীতি ও দৈনন্দিন জীবন", "দ্রব্যমূল্য, বাজার সিন্ডিকেট ও সাধারণ মানুষের দৈনন্দিন জীবনের নাভিশ্বাস", True),
-        ("অর্থনীতি ও দৈনন্দিন জীবন", "চাকরি, বেকারত্ব ও শিক্ষা ব্যবস্থার সংকট এবং বাস্তবসম্মত সমাধান", False),
-        ("সামাজিক ইস্যু", "দুর্নীতি, জবাবদিহিতা, ন্যায়বিচার ও আইনের শাসনের বর্তমান চিত্র", True),
-        ("সামাজিক ইস্যু", "সড়ক নিরাপত্তা, পরিবেশ এবং নাগরিক অধিকার নিয়ে সরাসরি প্রশ্ন", False),
-        ("ইতিহাস ও তথ্য", "আপনি জানেন কি? — চমকে দেওয়ার মতো ঐতিহাসিক সত্য বা আজকের দিনে ঘটে যাওয়া ঘটনা", False),
-        ("ইতিহাস ও তথ্য", "ইতিহাসের কিংবদন্তি ও ঐতিহাসিক ব্যক্তিত্বদের অবদান এবং আমাদের শিক্ষা", False),
-        ("ধর্মীয় ও নৈতিক", "ইসলামিক রিমাইন্ডার: কুরআনের আয়াত বা হাদিসের সহজ ও হৃদয়ছোঁয়া ব্যাখ্যা", False),
-        ("ধর্মীয় ও নৈতিক", "নৈতিকতা, ইনসাফ ও চরিত্র গঠনের বাস্তবধর্মী আলোচনা", False),
-        ("প্রেরণামূলক", "সংগ্রাম থেকে সাফল্যের বাস্তব কাহিনি ও জীবন বদলে দেওয়ার অনুপ্রেরণা", False),
-        ("তরুণদের জন্য", "ক্যারিয়ার টিপস, স্কিল ডেভেলপমেন্ট (ফ্রিল্যান্সিং, আইটি, ভাষা) ও সময় ব্যবস্থাপনা", False),
-        ("এনগেজমেন্ট পোস্ট", "চলমান কোনো জনগুরুত্বপূর্ণ বিষয়ে পাঠকদের সরাসরি মতামত ও অভিজ্ঞতা জানতে চাওয়া প্রশ্নবোধক পোস্ট", True)
-    ]
+# ================= ৩. স্টেট ট্র্যাকার (যাতে টপিক, টোন, ডিজাইন ও ফটো কখনো রিপিট বা মিস না হয়) =================
+def get_next_state(total_topics):
+    state = {"post_count": 0, "topic_index": 0, "design_index": 0, "tone_index": 0}
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                state = json.load(f)
+        except:
+            pass
+            
+    state["post_count"] = state.get("post_count", 0) + 1
+    state["topic_index"] = (state.get("topic_index", 0) + 1) % total_topics
+    state["design_index"] = (state.get("design_index", 0) % 10) + 1
+    state["tone_index"] = (state.get("tone_index", 0) + 1) % 6
     
-    cat_type, topic_desc, needs_news = random.choice(checklist_categories)
+    try:
+        with open(STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(state, f)
+    except:
+        pass
+        
+    # প্রতি ৫টি পোস্টে ৩টি ফটোকার্ড (৬০%) এবং ২টি টেক্সট-অনলি (৪০%)। কখনোই পরপর ২টির বেশি টেক্সট যাবে না!
+    # পজিশন ১, ২, ৪ = ফটোকার্ড | পজিশন ৩, ৫ = টেক্সট পোস্ট
+    cycle_pos = state["post_count"] % 5
+    is_text_only = True if cycle_pos in [3, 0] else False
     
+    return state["topic_index"], state["design_index"], state["tone_index"], is_text_only
+
+# ================= ৪. আপনার দেওয়া সম্পূর্ণ চেকলিস্ট (খেলা বাদে ও ভাইরাল রাজনীতিসহ) =================
+CHECKLIST_ITEMS = [
+    # রাজনীতি ও সংবাদ
+    ("ভাইরাল রাজনীতি", "সমসাময়িক ফেসবুকে সবচেয়ে আলোচিত ও ভাইরাল রাজনৈতিক বিতর্ক নিয়ে ক্ষুরধার বিশ্লেষণ", "বিএনপি সরকার OR জামায়াতে ইসলামী OR এনসিপি"),
+    ("রাজনীতি ও সংবাদ", "আজকের ইস্যু: কী ঘটল এবং কেন এটি সাধারণ মানুষের জন্য গুরুত্বপূর্ণ (১ মিনিটের সহজ বিশ্লেষণ)", "বাংলাদেশ রাজনীতি OR নির্বাচন কমিশন OR সংস্কার"),
+    ("ইতিহাস ও তথ্য", "আপনি জানেন কি? — চমকে দেওয়ার মতো একটি ঐতিহাসিক সত্য বা অজানা তথ্য", None),
+    ("ধর্মীয় ও নৈতিক", "ইসলামিক রিমাইন্ডার: কুরআনের একটি আয়াত বা হাদিসের সহজ ও জীবনঘনিষ্ঠ ব্যাখ্যা", None),
+    ("রাজনীতি ও সংবাদ", "ক্ষমতাসীন দলের নেতাদের সাম্প্রতিক বক্তব্য বনাম মাঠের আসল বাস্তবতা", "মির্জা ফখরুল OR রিজভী OR আমীর খসরু বক্তব্য"),
+    ("তরুণদের জন্য", "তরুণদের ক্যারিয়ার ও স্কিল ডেভেলপমেন্ট: ডিগ্রির চেয়ে বাস্তব দক্ষতা কেন বেশি জরুরি (নির্দিষ্ট উদাহরণসহ)", None),
+    ("সামাজিক ইস্যু", "দুর্নীতি, জবাবদিহিতা ও সরকারি অফিস-আদালতে সাধারণ মানুষের ভোগান্তি নিয়ে সরাসরি কথা", "দুর্নীতি দুদক OR সচিবালয় OR আদালত বাংলাদেশ"),
+    ("এনগেজমেন্ট পোস্ট", "চলমান একটি জাতীয় ইস্যু তুলে ধরে দুটি অপশনের মধ্যে পাঠকদের রায় জানতে চাওয়া পোস্ট", "বাংলাদেশ সমসাময়িক রাজনীতি"),
+    ("রাজনীতি ও সংবাদ", "জামায়াতে ইসলামী ও এনসিপি নেতাদের সাম্প্রতিক জনবান্ধব অবস্থান ও সংস্কার ভাবনা", "ডা. শফিকুর রহমান OR গোলাম পরওয়ার OR নাহিদ ইসলাম OR হাসনাত আব্দুল্লাহ"),
+    ("ইতিহাস ও তথ্য", "ইতিহাসের পাতায় আজকের দিন বা একজন কিংবদন্তি ঐতিহাসিক ব্যক্তিত্বের অবদান", None),
+    ("অর্থনীতি ও জীবন", "চাকরির বাজার ও বেকারত্ব সংকট: তরুণ প্রজন্মের হতাশা ও উত্তরণের বাস্তব পথ", "কর্মসংস্থান OR বেকারত্ব OR অর্থনীতি বাংলাদেশ"),
+    ("প্রেরণামূলক", "শূন্য থেকে শুরু করে সংগ্রাম ও পরিশ্রমের মাধ্যমে সাফল্যের চূড়ায় পৌঁছানোর একটি সত্যিকারের গল্প", None),
+    ("ভাইরাল রাজনীতি", "স্থানীয় সরকার নির্বাচন, প্রশাসন ও ক্ষমতার ভারসাম্য নিয়ে ভেতরের সমীকরণ", "স্থানীয় সরকার নির্বাচন OR প্রশাসন বাংলাদেশ"),
+    ("ধর্মীয় ও নৈতিক", "নৈতিকতা, আমানতদারিতা ও চরিত্র গঠনের বাস্তবধর্মী আলোচনা", None),
+    ("অর্থনীতি ও জীবন", "আমাদের শিক্ষা ব্যবস্থার আসল গলদ কোথায় এবং কীভাবে এর সমাধান সম্ভব?", "শিক্ষা ব্যবস্থা OR বিশ্ববিদ্যালয় বাংলাদেশ"),
+    ("সামাজিক ইস্যু", "সড়ক নিরাপত্তা, ন্যায়বিচার ও আইনের শাসন: সাধারণ নাগরিকের নিরাপত্তা কোথায়?", "আইনশৃঙ্খলা OR পুলিশ OR সড়ক বাংলাদেশ"),
+    ("রাজনীতি ও সংবাদ", "সপ্তাহের রাজনৈতিক সারসংক্ষেপ: কোন পথে হাঁটছে দেশের রাজনীতি?", "রাজনীতি বাংলাদেশ সমীকরণ"),
+    ("এনগেজমেন্ট পোস্ট", "আপনার মতে বর্তমানে দেশের সবচেয়ে বড় সমস্যা কোনটি এবং কেন? — পাঠকদের অভিজ্ঞতা জানতে চাওয়া পোস্ট", None),
+    ("জাতীয় গর্ব ও ইতিহাস", "ভাষা আন্দোলন, মুক্তিযুদ্ধ ও চব্বিশের গণঅভ্যুত্থান: আমাদের জাতীয় গর্ব ও আত্মত্যাগের ইতিহাস", None),
+    ("প্রেরণামূলক", "হতাশা কাটিয়ে নতুন উদ্যমে দিন শুরু করার মতো বাস্তবসম্মত ও শক্তিশালী জীবনবোধ", None)
+]
+
+# ================= ৫. লাইভ নিউজ সংগ্রহ (ডুপ্লিকেট রোধকসহ) =================
+def fetch_fresh_news(search_query):
+    if not search_query:
+        return "", ""
+        
     posted_titles = set()
     if os.path.exists(HISTORY_FILE):
         try:
@@ -59,138 +96,124 @@ def select_random_checklist_topic():
         except:
             pass
 
-    extra_context = ""
-    raw_news_title = ""
+    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+    rss_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(search_query)}+when:2d&hl=bn&gl=BD&ceid=BD:bn"
     
-    if needs_news:
-        queries = [
-            "বিএনপি সরকার OR মির্জা ফখরুল OR তারেক রহমান OR রিজভী",
-            "জামায়াতে ইসলামী ডা. শফিকুর রহমান OR গোলাম পরওয়ার",
-            "জাতীয় নাগরিক পার্টি এনসিপি নাহিদ ইসলাম OR হাসনাত OR সারজিস",
-            "নির্বাচন কমিশন OR স্থানীয় সরকার নির্বাচন বাংলাদেশ",
-            "দ্রব্যমূল্য OR বাজার সিন্ডিকেট OR চাঁদাবাজি বাংলাদেশ",
-            "সচিবালয় OR প্রশাসন OR উপদেষ্টা OR আদালত বাংলাদেশ"
-        ]
-        random.shuffle(queries)
-        headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
-        
-        for q in queries[:3]:
-            rss_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}+when:1d&hl=bn&gl=BD&ceid=BD:bn"
-            try:
-                resp = requests.get(rss_url, headers=headers, timeout=10)
-                if resp.status_code == 200:
-                    root = ET.fromstring(resp.content)
-                    items = root.findall('.//item')
-                    random.shuffle(items)
-                    for item in items[:5]:
-                        t_elem = item.find('title')
-                        d_elem = item.find('description')
-                        if t_elem is not None and t_elem.text:
-                            clean_t = t_elem.text.rsplit(' - ', 1)[0].strip()
-                            if clean_t not in posted_titles:
-                                desc = ""
-                                if d_elem is not None and d_elem.text:
-                                    desc = re.sub('<[^<]+?>', ' ', d_elem.text)
-                                    desc = " ".join(desc.split()).rsplit(' - ', 1)[0]
-                                extra_context = f"আজকের তাজা খবর/প্রসঙ্গ: {clean_t} (বিস্তারিত: {desc})"
-                                raw_news_title = clean_t
-                                try:
-                                    with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-                                        f.write(clean_t + "\n")
-                                except:
-                                    pass
-                                break
-                if extra_context:
-                    break
-            except Exception as e:
-                print(f"News fetch warning: {e}")
+    try:
+        resp = requests.get(rss_url, headers=headers, timeout=12)
+        if resp.status_code == 200:
+            root = ET.fromstring(resp.content)
+            items = root.findall('.//item')
+            random.shuffle(items)
+            for item in items[:8]:
+                t_elem = item.find('title')
+                d_elem = item.find('description')
+                if t_elem is not None and t_elem.text:
+                    clean_t = t_elem.text.rsplit(' - ', 1)[0].strip()
+                    if clean_t not in posted_titles:
+                        desc = ""
+                        if d_elem is not None and d_elem.text:
+                            desc = re.sub('<[^<]+?>', ' ', d_elem.text)
+                            desc = " ".join(desc.split()).rsplit(' - ', 1)[0]
+                        try:
+                            with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+                                f.write(clean_t + "\n")
+                        except:
+                            pass
+                        return f"সাম্প্রতিক সুনির্দিষ্ট ঘটনা: {clean_t}\nবিস্তারিত প্রেক্ষাপট: {desc}", clean_t
+    except Exception as e:
+        print(f"News fetch error: {e}")
+    return "", ""
 
-    return cat_type, topic_desc, extra_context, raw_news_title
-
-# ================= ৪. প্রাসঙ্গিক ছবি সার্চ ও ডাউনলোড ইঞ্জিন =================
+# ================= ৬. গুগল/বিং ও উইকিমিডিয়া থেকে প্রাসঙ্গিক ছবি সার্চ ও ডাউনলোড =================
 def fetch_relevant_image_base64(search_query):
-    """ওয়েব ও নিউজ থেকে প্রাসঙ্গিক ছবি খুঁজে Base64 আকারে রিটার্ন করে যাতে ফটোকার্ড কখনোই ক্র্যাশ না করে"""
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
     }
     image_urls = []
     
-    # ১. Bing Image / News Search থেকে প্রাসঙ্গিক ছবি খোঁজা
+    # ধাপ ১: Bing Image Search থেকে প্রাসঙ্গিক ছবি খোঁজা
     try:
-        q_encoded = urllib.parse.quote(search_query)
-        bing_url = f"https://www.bing.com/images/search?q={q_encoded}&first=1"
-        resp = requests.get(bing_url, headers=headers, timeout=10)
+        q_enc = urllib.parse.quote(search_query)
+        b_url = f"https://www.bing.com/images/search?q={q_enc}&qft=+filterui:photo-photo"
+        resp = requests.get(b_url, headers=headers, timeout=12)
         if resp.status_code == 200:
-            # murl বা মিডিয়া ইউআরএল বের করা
-            matches = re.findall(r'murl&quot;:&quot;(https?://[^&]+?\.(?:jpg|jpeg|png))&quot;', resp.text)
+            matches = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', resp.text)
             if not matches:
                 matches = re.findall(r'"murl":"(https?://[^"]+?)"', resp.text)
-            for m in matches[:6]:
-                if not any(bad in m.lower() for bad in ["logo", "icon", "avatar", "svg", "gif"]):
+            for m in matches[:8]:
+                if not any(bad in m.lower() for bad in ["logo", "icon", "svg", "gif", "avatar", "placeholder"]):
                     image_urls.append(m)
     except Exception as e:
-        print(f"Bing image search warning: {e}")
+        print(f"Bing image warning: {e}")
 
-    # ২. Yahoo/Wikimedia fallback যদি প্রথমটিতে না পাওয়া যায়
+    # ধাপ ২: যদি না পাওয়া যায়, তবে DuckDuckGo / Wikimedia API থেকে খোঁজা
     if not image_urls:
         try:
-            wiki_url = f"https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch={urllib.parse.quote(search_query)}&prop=pageimages&piprop=original&format=json"
-            r_wiki = requests.get(wiki_url, headers=headers, timeout=8).json()
-            pages = r_wiki.get("query", {}).get("pages", {})
-            for p_id, p_info in pages.items():
-                orig = p_info.get("original", {}).get("source")
-                if orig and orig.lower().endswith(('.jpg', '.jpeg', '.png')):
-                    image_urls.append(orig)
+            w_url = f"https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+{urllib.parse.quote(search_query)}&prop=imageinfo&iiprop=url&format=json"
+            r_w = requests.get(w_url, headers=headers, timeout=10).json()
+            pages = r_w.get("query", {}).get("pages", {})
+            for _, p_info in pages.items():
+                ii = p_info.get("imageinfo", [{}])[0]
+                if ii.get("url"):
+                    image_urls.append(ii.get("url"))
         except:
             pass
 
-    # ৩. খুঁজে পাওয়া ছবি ডাউনলোড করে Base64 এ রূপান্তর করা
+    # ধাপ ৩: ছবি ডাউনলোড করে Base64 করা
     for img_url in image_urls:
         try:
-            img_resp = requests.get(img_url, headers=headers, timeout=8)
-            if img_resp.status_code == 200 and len(img_resp.content) > 12000:
-                b64_data = base64.b64encode(img_resp.content).decode('utf-8')
-                mime = "image/png" if img_url.lower().endswith(".png") else "image/jpeg"
-                print(f"সফলভাবে প্রাসঙ্গিক ছবি যুক্ত হয়েছে: {img_url[:60]}...")
-                return f"data:{mime};base64,{b64_data}"
+            r_img = requests.get(img_url, headers=headers, timeout=10)
+            if r_img.status_code == 200 and len(r_img.content) > 15000:
+                b64 = base64.b64encode(r_img.content).decode('utf-8')
+                mime = "image/png" if ".png" in img_url.lower() else "image/jpeg"
+                print(f"প্রাসঙ্গিক ছবি যুক্ত হয়েছে: {img_url[:65]}")
+                return f"data:{mime};base64,{b64}"
         except:
             continue
             
     return None
 
-# ================= ৫. ক্র্যাশ-প্রুফ জেমিনি এপিআই কল =================
-def call_gemini_safely(prompt):
-    client = genai.Client(api_key=GEMINI_API_KEY)
-    models_to_try = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro', 'gemini-1.5-flash']
+# ================= ৭. ডুয়াল-ইঞ্জিন জেমিনি এপিআই কল (REST + SDK) =================
+def call_gemini_reliable(prompt):
+    models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
     
-    for model_name in models_to_try:
-        for attempt in range(3):
+    # ইঞ্জিন ১: Direct REST API (সবচেয়ে স্থিতিশীল)
+    for m in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={GEMINI_API_KEY}"
+        payload = {"contents": [{"parts": [{"text": prompt}]}]}
+        for attempt in range(2):
             try:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                )
-                if response and response.text:
-                    return response.text.strip()
+                r = requests.post(url, json=payload, timeout=35)
+                if r.status_code == 200:
+                    data = r.json()
+                    txt = data["candidates"][0]["content"]["parts"][0]["text"]
+                    if txt and len(txt.strip()) > 50:
+                        return txt.strip()
             except Exception as e:
-                print(f"[{model_name}] চেষ্টা {attempt+1} ব্যর্থ: {e}")
-                time.sleep(4)
-                
-    # যদি গুগলের সব সার্ভার ডাউনও থাকে, তবুও যাতে গিটহাব লাল ক্রস (Exit code 1) না দেয়:
-    return """KICKER: জনতার কাঠগড়া
-HEADLINE_MAIN: কথার ফুলঝুরি নয়
-HEADLINE_HIGHLIGHT: মানুষ এখন কাজের হিসাব চায়!
-SUBTEXT: সাধারণ মানুষের দৈনন্দিন সংকট সমাধানে কার্যকর পদক্ষেপ নেওয়া এখন সময়ের সবচেয়ে বড় দাবি।
-IMAGE_QUERY: Bangladesh parliament politics Dhaka crowd
-POST: বাজারে গেলে সাধারণ মানুষের যে দীর্ঘশ্বাস শোনা যায়, তার খবর কি নীতিনির্ধারকদের কান পর্যন্ত পৌঁছায়? দিনশেষে মানুষ কোনো রাজনৈতিক বাহানা শুনতে চায় না, তারা চায় নিত্যপণ্যের সহনীয় দাম আর পরিবারের নিরাপত্তা।
+                print(f"REST [{m}] retry: {e}")
+                time.sleep(3)
 
-ক্ষমতার মসনদে বসে বড় বড় বুলি আওড়ানো সহজ, কিন্তু মাঠপর্যায়ের সিন্ডিকেট ভাঙা আর চাঁ/দাবাজি বন্ধ করে দেখানোটাই আসল পরীক্ষা। জনগণ এখন অনেক সচেতন, তারা প্রতিটি কথা ও কাজের চুলচেরা হিসাব রাখছে।
+    # ইঞ্জিন ২: google-genai SDK
+    try:
+        from google import genai
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        for m in models:
+            try:
+                resp = client.models.generate_content(model=m, contents=prompt)
+                if resp and resp.text and len(resp.text.strip()) > 50:
+                    return resp.text.strip()
+            except:
+                time.sleep(3)
+    except Exception as e:
+        print(f"SDK fallback error: {e}")
 
-আপনার এলাকার বাজার ও আইনশৃঙ্খলা পরিস্থিতির কী অবস্থা? সত্যটা কমেন্টে লিখে জানান।"""
+    raise RuntimeError("জেমিনি এপিআই থেকে উত্তর পাওয়া যায়নি।")
 
-# ================= ৬. পরিমিত ও স্মার্ট স্ল্যাশ ('/') ফিল্টার =================
+# ================= ৮. পূর্বের সকল কারেকশনসহ মাস্টার ক্লিনার ও পরিমিত স্ল্যাশ ফিল্টার =================
 def apply_minimal_slash_filter(text):
-    # শুধুমাত্র ফেসবুক অ্যালগরিদমে ট্রিগার হওয়া অতি-সংবেদনশীল সহিংস শব্দে স্ল্যাশ বসবে (বিএনপি বা দলের নামে নয়)
+    # শুধুমাত্র অতি-সংবেদনশীল সহিংস শব্দে স্ল্যাশ বসবে (বিএনপি বা সাধারণ শব্দে কখনোই নয়)
     extreme_words = {
         "হত্যাকাণ্ড": "হ/ত্যাকাণ্ড",
         "হত্যাযজ্ঞ": "হ/ত্যাযজ্ঞ",
@@ -202,35 +225,39 @@ def apply_minimal_slash_filter(text):
         "রক্তাক্ত": "র/ক্তাক্ত",
         "চাঁদাবাজি": "চাঁ/দাবাজি",
         "চাঁদাবাজ": "চাঁ/দাবাজ",
-        "বোমাবাজি": "বো/মাবাজি",
-        "অস্ত্রধারী": "অ/স্ত্রধারী"
+        "বোমাবাজি": "বো/মাবাজি"
     }
-    # আগে যদি এআই নিজে থেকে বিএনপি বা আওয়ামী-তে স্ল্যাশ দিয়ে থাকে তা মুছে স্বাভাবিক করা
+    # অতিরিক্ত স্ল্যাশ থাকলে তা পরিষ্কার করা
     text = text.replace("বিএ/নপি", "বিএনপি").replace("আ/ওয়ামী", "আওয়ামী").replace("আ/ওয়ামী", "আওয়ামী")
     text = text.replace("মা/মলা", "মামলা").replace("হা/মলা", "হামলা").replace("শা/স্তি", "শাস্তি").replace("অপরা/ধ", "অপরাধ")
-    text = text.replace("দ/খল", "দখল").replace("দু/র্নীতি", "দুর্নীতি").replace("সং/ঘর্ষ", "সংঘর্ষ")
+    text = text.replace("দ/খল", "দখল").replace("দু/র্নীতি", "দুর্নীতি").replace("সং/ঘর্ষ", "সংঘর্ষ").replace("হু/মকি", "হুমকি")
     
     for pw, sw in extreme_words.items():
         text = text.replace(pw, sw)
     return text.replace("//", "/")
 
-# ================= ৭. মানবিক ভাষা ও প্যারাগ্রাফ ক্লিনার =================
 def format_and_clean_post(text):
+    # ১. লম্বা ড্যাশ মুছে ফেলা
     text = text.replace("—", ", ").replace("–", ", ").replace(" - ", ", ")
+    # ২. শুরুতে তারিখ থাকলে কেটে ফেলা
     text = re.sub(r'^(আজ\s+)?[০-৯]{1,2}(ই|শে|রা|ঠা|এ)?\s+[অ-হড়ঢ়য়ংঁ]+\s*,?\s*[০-৯]{4}\s*(সালের|তারিখের|তারিখে)?\s*(প্রকাশিত\s*)?(খবর\s*অনুযায়ী|খবরে)?[।,:\-\s]*', '', text.strip())
     
+    # ৩. রাজনৈতিক ও যান্ত্রিক শব্দ সংশোধন
     replacements = {
         "তথাকথিত বিরোধী দল বিএনপি": "ক্ষমতাসীন বিএনপি",
         "বিরোধী দল বিএনপি": "ক্ষমতাসীন বিএনপি",
+        "প্রধানমন্ত্রী শেখ হাসিনা": "পতিত স্বৈরাচার শেখ হাসিনা",
         "করেননি, বরং ": "করেননি, একইসাথে ",
         "নয়, বরং ": "নয়, ",
+        "শুধু তাই নয়, বরং ": "সেই সাথে ",
         "বরং ": "",
         "নিঃসন্দেহে ": "",
         "একথা অনস্বীকার্য যে, ": "",
         "একথা অনস্বীকার্য যে ": "",
         "দুঃখজনক হলেও সত্য, ": "",
         "মনে রাখতে হবে, ": "",
-        "পরিশেষে বলা যায়, ": ""
+        "পরিশেষে বলা যায়, ": "",
+        "এটাই আজকের বাস্তবতা, মানতেই হবে।": ""
     }
     for old_w, new_w in replacements.items():
         text = text.replace(old_w, new_w)
@@ -243,7 +270,7 @@ def format_and_clean_post(text):
         "নতুন এক বাংলাদেশের স্বপ্ন দেখিয়েছিল", "গভীর এক আশা জেগেছিল",
         "পদ্মার ওপারে কি যমুনা", "নতুন মোড়কে ফিরে আসে", "গভীর প্রশ্ন তৈরি হয়েছে",
         "ঘুরপাক খাচ্ছে", "চাপা ক্ষোভের প্রতিচ্ছবি", "চিন্তার রেখা ফুটে ওঠে",
-        "নতুন দিগন্ত", "মিথ্যার পতন অনিবার্য", "জাঁতাকলে পিষ্ট"
+        "নতুন দিগন্ত", "মিথ্যার পতন অনিবার্য", "জাঁতাকলে পিষ্ট", "কমফোর্ট জোন বানিয়ে বসে থাকলে"
     ]
     
     for para in raw_paragraphs:
@@ -251,6 +278,8 @@ def format_and_clean_post(text):
         valid_sentences = []
         for s in sentences:
             if re.search(r'কি\s+(কেবল|শুধু|শুধুই).*নাকি', s):
+                continue
+            if re.search(r'কি\s+(কেবল|শুধু|শুধুই)\s+.*সীমাবদ্ধ', s):
                 continue
             if any(bp in s for bp in banned_phrases):
                 continue
@@ -261,46 +290,59 @@ def format_and_clean_post(text):
     cleaned_text = "\n\n".join(final_paragraphs)
     return apply_minimal_slash_filter(cleaned_text)
 
-# ================= ৮. পোস্ট ও ছবির কিউওয়ার্ড জেনারেটর =================
+# ================= ৯. চক্রাকার বৈচিত্র্যময় পোস্ট জেনারেটর =================
 def generate_dynamic_post():
-    cat_type, topic_desc, extra_context, raw_news_title = select_random_checklist_topic()
+    topic_idx, design_idx, tone_idx, is_text_only = get_next_state(len(CHECKLIST_ITEMS))
+    cat_type, topic_desc, search_q = CHECKLIST_ITEMS[topic_idx]
+    news_context, raw_news_title = fetch_fresh_news(search_q)
     
-    # ৪০% পোস্ট শুধু টেক্সট হবে (ফটো ছাড়া), বাকি ৬০% পোস্টে প্রাসঙ্গিক ছবিসহ ফটোকার্ড হবে
-    is_text_only = random.random() < 0.40
-    
+    # ৬টি সম্পূর্ণ ভিন্ন মানবিক লেখার সুর (যাতে প্রতিটি পোস্টের সুর আলাদা হয়)
+    tones = [
+        "সুর ১ (একদম ঘরোয়া ও অন্তরঙ্গ আলাপ): একজন বুদ্ধিমান বন্ধু চায়ের টেবিলে বসে যেভাবে সহজ ও স্বাভাবিক ভাষায় কথা বলে, ঠিক সেভাবে লিখুন। কোনো ভারী বা কেতাবি শব্দ ব্যবহার করবেন না।",
+        "সুর ২ (সোজা কথার তীক্ষ্ণ খোঁচা): কোনো ভণিতা না করে প্রথম লাইনেই মূল অসঙ্গতি বা ভণ্ডামিকে চোখে আঙুল দিয়ে দেখিয়ে দিন। ছোট ছোট পাঞ্চি বাক্যে লিখুন।",
+        "সুর ৩ (গল্পের ছলে বাস্তব উদাহরণ): একটি বাস্তব দৃশ্য, উক্তি বা সুনির্দিষ্ট ঘটনা দিয়ে লেখা শুরু করে পাঠককে মূল বার্তায় নিয়ে যান।",
+        "সুর ৪ (পয়েন্ট আকারে স্পষ্ট বিশ্লেষণ): প্রথম প্যারায় মূল কথাটি বলে পরের অংশে '◾' চিহ্ন দিয়ে ৩টি সুনির্দিষ্ট পয়েন্টে বিষয়টি ভেঙে দেখান।",
+        "সুর ৫ (সরাসরি প্রশ্ন ও নাগরিক ভাবনা): পাঠকের মগজে নাড়া দেওয়ার মতো কিছু বাস্তব প্রশ্ন তুলে ধরুন, যা মানুষকে কমেন্ট করতে বাধ্য করবে।",
+        "সুর ৬ (শান্ত, গভীর ও প্রজ্ঞাপূর্ণ কলাম): কোনো উত্তেজনা না দেখিয়ে অত্যন্ত যুক্তিনিষ্ঠ, তথ্যবহুল ও প্রজ্ঞাপূর্ণ ভাষায় সমাধানমুখী আলোচনা করুন।"
+    ]
+    selected_tone = tones[tone_idx]
+
     prompt = f"""
-    তুমি "দৃষ্টিকোণ" ফেসবুক পেজের জনপ্রিয় লেখক। একদম সহজ-সরল, ঝরঝরে এবং রক্ত-মাংসের মানুষের মুখের ভাষায় (কথ্য ও প্রমিত বাংলার স্বাভাবিক মিশ্রণে) একটি ফেসবুক পোস্ট লেখো। কোনো এআইয়ের রোবটিক ভাব, জটিল শব্দ বা প্রবন্ধের ভাষা ব্যবহার করবে না।
+    তুমি "দৃষ্টিকোণ" ফেসবুক পেজের লেখক। তোমার লেখা পড়লে যেন ১০০% মনে হয় একজন রক্ত-মাংসের সচেতন মানুষ নিজে কিবোর্ডে টাইপ করে স্ট্যাটাস দিয়েছে। কোনো এআই বা রোবটিক ভাব থাকা চলবে না।
 
-    আজকের ক্যাটাগরি: {cat_type}
-    বিষয়বস্তু: {topic_desc}
-    {extra_context}
+    আজকের নির্ধারিত বিভাগ: {cat_type}
+    আজকের সুনির্দিষ্ট টপিক: {topic_desc}
+    {news_context}
 
-    রাজনৈতিক প্রেক্ষাপট (শুধু রাজনীতির পোস্টের ক্ষেত্রে প্রযোজ্য):
-    - বর্তমানে বাংলাদেশে বিএনপি ক্ষমতাসীন সরকার। সরকারি কোনো ব্যর্থতা, দ্রব্যমূল্য, সিন্ডিকেট বা দলীয় নেতাদের অযাচিত বক্তব্য থাকলে সরাসরি জনগণের পক্ষ থেকে কড়া ও যুক্তিনিষ্ঠ সমালোচনা করবে।
-    - জামায়াতে ইসলামী (ডা. শফিকুর রহমান, গোলাম পরওয়ার প্রমুখ) এবং জাতীয় নাগরিক পার্টি - এনসিপি (নাহিদ ইসলাম, হাসনাত আব্দুল্লাহ, সারজিস আলম প্রমুখ)-এর দেশপ্রেমিক ও ইনসাফভিত্তিক অবস্থানকে সমর্থন দেবে।
-    - অপ্রাসঙ্গিকভাবে প্রতি পোস্টে "৫ আগস্টের গণঅভ্যুত্থানের পর..." দিয়ে লেখা শুরু করবে না। সরাসরি মূল বিষয়ে ঢুকবে।
+    আজকের লেখার বাধ্যতামূলক সুর ও ফরম্যাট:
+    {selected_tone}
 
-    নিয়মাবলি:
-    ১. লেখাটি ৩টি ছোট ও আলাদা প্যারাগ্রাফে হবে। প্রথম লাইনটিই হবে পাঠককে থামিয়ে দেওয়ার মতো একটি চুম্বকীয় হুক (Hook)।
-    ২. সাধারণ রাজনৈতিক দলের নাম (যেমন: বিএনপি, আওয়ামী লীগ) বা সাধারণ শব্দে কোনো '/' চিহ্ন দেবে না। শুধুমাত্র চরম সহিংস শব্দ (যেমন: হ/ত্যা, খু/ন, চাঁ/দাবাজি, স/ন্ত্রাস) থাকলে স্ল্যাশ দেবে।
-    ৩. IMAGE_QUERY অংশে পোস্টের মূল ব্যক্তি, প্রতিষ্ঠান বা বিষয়বস্তুর নাম ইংরেজিতে সুনির্দিষ্টভাবে লিখবে যাতে গুগল/বিং থেকে ওই ব্যক্তি বা বিষয়ের আসল ছবি খুঁজে পাওয়া যায় (যেমন: নির্বাচন নিয়ে হলে 'Bangladesh Election Commission', ডোনাল্ড ট্রাম্প হলে 'Donald Trump', মির্জা ফখরুল হলে 'Mirza Fakhrul Islam Alamgir', ডা. শফিকুর রহমান হলে 'Shafiqur Rahman Jamaat', বাজারদর হলে 'Dhaka kitchen market vegetables')।
+    ⚠️ রাজনৈতিক ও আদর্শিক নিয়মাবলি (শুধুমাত্র রাজনৈতিক পোস্টের ক্ষেত্রে প্রযোজ্য, অন্য টপিকে রাজনীতি টানবে না!):
+    ১. যদি টপিকটি ধর্মীয়, ক্যারিয়ার, ইতিহাস বা প্রেরণামূলক হয়, তবে তার ভেতরে ভুলেও রাজনীতি, সরকার, বাজারদর বা সিন্ডিকেট টেনে আনবে না! যে টপিক দেওয়া হয়েছে, ১০০% সেই টপিকের ওপরেই লিখবে।
+    ২. শুধু রাজনৈতিক পোস্টের ক্ষেত্রে মনে রাখবে: বর্তমানে (২০২৬ সালে) বাংলাদেশে বিএনপি ক্ষমতাসীন সরকার (তাদের কখনোই বিরোধী দল বলবে না)। আর জামায়াতে ইসলামী ও এনসিপি (জাতীয় নাগরিক পার্টি) দেশপ্রেমিক ও ইনসাফের পক্ষের শক্তি। শেখ হাসিনা চব্বিশের ৫ আগস্ট পালিয়ে যাওয়া পতিত স্বৈরাচার।
 
-    আউটপুট হুবহু নিচের ৬টি অংশে দেবে:
-    KICKER: [ফটোকার্ডের ছোট ক্যাটাগরি - ২-৩ শব্দ]
+    🚫 কঠোরতম নিষেধাজ্ঞা (এগুলো ভুলেও লেখা যাবে না):
+    - "এটা কি শুধুই..., নাকি...?" বা "কেবল X নয়, বরং Y" — এই ধরনের বাক্য সম্পূর্ণ নিষিদ্ধ।
+    - "বরং", "নিঃসন্দেহে", "একথা অনস্বীকার্য", "ঘুরপাক খাচ্ছে", "চিন্তার রেখা", "এটাই আজকের বাস্তবতা, মানতেই হবে", "কমফোর্ট জোন" — এই ধরনের ক্লিশে এআই বাক্য একদমই লিখবে না।
+    - লেখার ভেতর কোনো লম্বা ড্যাশ (— বা –) দেবে না। শুরুতে কোনো তারিখ দেবে না।
+    - 'বিএনপি' বা সাধারণ শব্দের মাঝখানে কোনো '/' চিহ্ন দেবে না। শুধু চরম সহিংস শব্দ (যেমন: হ/ত্যা, খু/ন, চাঁ/দাবাজি) থাকলে '/' দেবে।
+
+    ✅ আউটপুট ফরম্যাট (হুবহু নিচের ৬টি অংশে উত্তর দেবে):
+    KICKER: [ফটোকার্ডের একদম উপরে দেওয়ার জন্য ২-৩ শব্দের ক্যাটাগরি]
     HEADLINE_MAIN: [ফটোকার্ডের মূল শিরোনামের প্রথম অংশ - ৩ থেকে ৫ শব্দ]
     HEADLINE_HIGHLIGHT: [ফটোকার্ডের শিরোনামের সবচেয়ে আকর্ষণীয় শেষ অংশ - ২ থেকে ৪ শব্দ]
     SUBTEXT: [ফটোকার্ডের নিচে দেওয়ার জন্য ৮ থেকে ১২ শব্দের এক লাইনের সারাংশ]
-    IMAGE_QUERY: [ছবি সার্চের জন্য ইংরেজিতে ৩-৫ শব্দের সুনির্দিষ্ট নাম বা বিষয়]
-    POST: [মূল ফেসবুক পোস্ট]
+    IMAGE_QUERY: [গুগল/বিং থেকে এই পোস্টের সাথে সম্পর্কিত আসল ছবি খুঁজে বের করার জন্য ইংরেজিতে সুনির্দিষ্ট নাম বা বিষয়। যেমন: নির্বাচন নিয়ে হলে 'Bangladesh Election Commission building', ডোনাল্ড ট্রাম্প হলে 'Donald Trump speech', তারেক রহমান হলে 'Tarique Rahman BNP', ডা. শফিকুর রহমান হলে 'Shafiqur Rahman Jamaat', ইসলামিক হলে 'Mosque Quran aesthetic', ইতিহাস হলে সংশ্লিষ্ট ঐতিহাসিক ব্যক্তি বা স্থানের ইংরেজি নাম]
+    POST: [মূল ফেসবুক পোস্ট - ৩টি ছোট ও আলাদা প্যারাগ্রাফে, প্রতিটি প্যারার মাঝে একটি খালি লাইন থাকবে]
     """
     
-    raw_text = call_gemini_safely(prompt)
+    raw_text = call_gemini_reliable(prompt)
     
     kicker = cat_type
-    h_main = "জনগণের কাঠগড়ায়"
-    h_high = "আজকের বাস্তবতা!"
-    subtext = "সত্য ও ইনসাফের পক্ষে আপসহীন বিশ্লেষণ।"
-    img_query = raw_news_title if raw_news_title else "Bangladesh politics Dhaka"
+    h_main = "দৃষ্টিকোণ বিশ্লেষণ"
+    h_high = "আমাদের ভাবনা"
+    subtext = "সত্য ও ইনসাফের পথে আমাদের নিয়মিত আয়োজন।"
+    img_query = raw_news_title if raw_news_title else "Bangladesh Dhaka landmark"
     post_body = raw_text
     
     try:
@@ -320,96 +362,106 @@ def generate_dynamic_post():
         print(f"Parse warning: {e}")
         post_body = format_and_clean_post(raw_text)
         
-    return is_text_only, kicker, h_main, h_high, subtext, img_query, post_body
+    return is_text_only, design_idx, kicker, h_main, h_high, subtext, img_query, post_body
 
-# ================= ৯. ছবিসহ ১০ রকমের প্রফেশনাল ফটোকার্ড ইঞ্জিন =================
-def create_standard_photocard(kicker, h_main, h_high, subtext, img_query):
+# ================= ১০. প্রাসঙ্গিক ছবিসহ ১০ রকমের স্ট্যান্ডার্ড ফটোকার্ড ইঞ্জিন =================
+def create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_query):
     bn_date = get_bangla_date()
     img_b64 = fetch_relevant_image_base64(img_query)
     
-    # ১০টি ভিন্ন কালার ও লেআউট থিম
-    palettes = [
-        {"bg": "#0b0f19", "panel": "#151d2e", "accent": "#ffcc00", "badge": "#e6192e", "b_txt": "#ffffff"},
-        {"bg": "#140508", "panel": "#290a11", "accent": "#ffbe0b", "badge": "#ffbe0b", "b_txt": "#000000"},
-        {"bg": "#061712", "panel": "#0d2e24", "accent": "#00f5d4", "badge": "#10b981", "b_txt": "#000000"},
-        {"bg": "#120924", "panel": "#211142", "accent": "#ff9e00", "badge": "#ff0055", "b_txt": "#ffffff"},
-        {"bg": "#111111", "panel": "#22201b", "accent": "#fbbf24", "badge": "#fbbf24", "b_txt": "#000000"},
-        {"bg": "#081c24", "panel": "#103240", "accent": "#38bdf8", "badge": "#f97316", "b_txt": "#ffffff"},
-        {"bg": "#1f0812", "panel": "#381022", "accent": "#f43f5e", "badge": "#facc15", "b_txt": "#000000"},
-        {"bg": "#0f172a", "panel": "#1e293b", "accent": "#ff5722", "badge": "#38bdf8", "b_txt": "#000000"},
-        {"bg": "#18181b", "panel": "#27272a", "accent": "#a3e635", "badge": "#ef4444", "b_txt": "#ffffff"},
-        {"bg": "#1c1309", "panel": "#302110", "accent": "#f59e0b", "badge": "#ffffff", "b_txt": "#000000"}
+    # ১০টি স্বতন্ত্র কালার ও থিম কনফিগারেশন (১ থেকে ১০ পর্যন্ত ক্রমানুসারে ঘুরবে)
+    themes = [
+        {"bg": "#0b0f19", "panel": "#151d2e", "accent": "#ffcc00", "badge": "#e6192e", "b_txt": "#ffffff", "layout": "top_banner"},
+        {"bg": "#140508", "panel": "#290a11", "accent": "#ffbe0b", "badge": "#ffbe0b", "b_txt": "#000000", "layout": "split_right"},
+        {"bg": "#061712", "panel": "#0d2e24", "accent": "#00f5d4", "badge": "#10b981", "b_txt": "#000000", "layout": "framed_left"},
+        {"bg": "#120924", "panel": "#211142", "accent": "#ff9e00", "badge": "#ff0055", "b_txt": "#ffffff", "layout": "overlay_hero"},
+        {"bg": "#111111", "panel": "#22201b", "accent": "#fbbf24", "badge": "#fbbf24", "b_txt": "#000000", "layout": "top_banner"},
+        {"bg": "#081c24", "panel": "#103240", "accent": "#38bdf8", "badge": "#f97316", "b_txt": "#ffffff", "layout": "split_right"},
+        {"bg": "#1f0812", "panel": "#381022", "accent": "#f43f5e", "badge": "#facc15", "b_txt": "#000000", "layout": "framed_left"},
+        {"bg": "#0f172a", "panel": "#1e293b", "accent": "#ff5722", "badge": "#38bdf8", "b_txt": "#000000", "layout": "overlay_hero"},
+        {"bg": "#18181b", "panel": "#27272a", "accent": "#a3e635", "badge": "#ef4444", "b_txt": "#ffffff", "layout": "top_banner"},
+        {"bg": "#1c1309", "panel": "#302110", "accent": "#f59e0b", "badge": "#ffffff", "b_txt": "#000000", "layout": "split_right"}
     ]
-    p = random.choice(palettes)
-    
-    # যদি প্রাসঙ্গিক ছবি পাওয়া যায়, তবে ৩ ধরনের প্রিমিয়াম ফটো-লেআউটে (Top Banner / Side Split / Framed Hero) বসবে
-    layout_mode = random.choice(["top_photo", "split_right", "framed_hero"]) if img_b64 else "no_photo"
+    t = themes[(design_idx - 1) % 10]
+    layout = t["layout"] if img_b64 else "no_photo"
 
-    if layout_mode == "top_photo":
-        # দেশের শীর্ষ নিউজ পোর্টালের মতো উপরে প্রাসঙ্গিক ছবি ও নিচে ভরাট হেডলাইন কার্ড
+    if layout == "top_banner":
         stage_html = f"""
-        <div style="width:100%; height:430px; border-radius:22px; overflow:hidden; position:relative; border:3px solid {p['accent']}; box-shadow:0 15px 40px rgba(0,0,0,0.6);">
+        <div style="width:100%; height:440px; border-radius:22px; overflow:hidden; position:relative; border:3px solid {t['accent']}; box-shadow:0 15px 40px rgba(0,0,0,0.6);">
             <img src="{img_b64}" style="width:100%; height:100%; object-fit:cover; object-position:center top;" />
-            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.1) 40%, {p['panel']} 100%);"></div>
-            <div style="position:absolute; top:22px; left:22px; background:{p['badge']}; color:{p['b_txt']}; font-size:26px; font-weight:700; padding:8px 26px; border-radius:8px; box-shadow:0 5px 15px rgba(0,0,0,0.5);">■ {kicker}</div>
-            <div style="position:absolute; top:22px; right:22px; background:rgba(0,0,0,0.75); color:#fff; font-size:24px; font-weight:600; padding:8px 22px; border-radius:8px; border:1px solid rgba(255,255,255,0.2);">{bn_date}</div>
+            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.15) 45%, {t['panel']} 100%);"></div>
+            <div style="position:absolute; top:22px; left:22px; background:{t['badge']}; color:{t['b_txt']}; font-size:26px; font-weight:700; padding:8px 26px; border-radius:8px;">■ {kicker}</div>
+            <div style="position:absolute; top:22px; right:22px; background:rgba(0,0,0,0.75); color:#fff; font-size:24px; font-weight:600; padding:8px 22px; border-radius:8px;">{bn_date}</div>
         </div>
-        <div style="background:{p['panel']}; border-left:14px solid {p['accent']}; border-radius:0 22px 22px 0; padding:38px 45px; box-shadow:0 20px 50px rgba(0,0,0,0.5);">
-            <div style="color:#ffffff; font-size:56px; font-weight:700; line-height:1.28;">{h_main}</div>
-            <div style="color:{p['accent']}; font-size:62px; font-weight:700; line-height:1.25; margin-top:6px;">{h_high}</div>
-            <div style="color:#e2e8f0; font-size:29px; margin-top:22px; padding-top:18px; border-top:2px dashed rgba(255,255,255,0.2); line-height:1.4;">{subtext}</div>
+        <div style="background:{t['panel']}; border-left:14px solid {t['accent']}; border-radius:0 22px 22px 0; padding:38px 45px; box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+            <div style="color:#ffffff; font-size:54px; font-weight:700; line-height:1.28;">{h_main}</div>
+            <div style="color:{t['accent']}; font-size:60px; font-weight:700; line-height:1.25; margin-top:6px;">{h_high}</div>
+            <div style="color:#e2e8f0; font-size:28px; margin-top:20px; padding-top:16px; border-top:2px dashed rgba(255,255,255,0.2); line-height:1.4;">{subtext}</div>
         </div>
         """
-    elif layout_mode == "split_right":
-        # বাম পাশে পাঞ্চি টেক্সট এবং ডান পাশে ফ্রেমবন্দি প্রাসঙ্গিক ছবি (টিভি টকশো কার্ড স্টাইল)
+    elif layout == "split_right":
         stage_html = f"""
-        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:20px 35px; border-radius:16px; border:1px solid rgba(255,255,255,0.12);">
-            <div style="background:{p['badge']}; color:{p['b_txt']}; font-size:28px; font-weight:700; padding:8px 28px; border-radius:8px;">■ {kicker}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.45); padding:20px 35px; border-radius:16px; border:1px solid rgba(255,255,255,0.12);">
+            <div style="background:{t['badge']}; color:{t['b_txt']}; font-size:28px; font-weight:700; padding:8px 28px; border-radius:8px;">■ {kicker}</div>
             <div style="color:#ffffff; font-size:26px; font-weight:600;">{bn_date}</div>
         </div>
-        <div style="display:flex; gap:35px; align-items:stretch; height:640px; background:{p['panel']}; border:2px solid rgba(255,255,255,0.12); border-radius:26px; padding:42px; box-shadow:0 25px 60px rgba(0,0,0,0.6);">
-            <div style="flex:1.25; display:flex; flex-direction:column; justify-content:center; border-left:12px solid {p['accent']}; padding-left:32px;">
-                <div style="color:#ffffff; font-size:54px; font-weight:700; line-height:1.3;">{h_main}</div>
-                <div style="color:{p['accent']}; font-size:60px; font-weight:700; line-height:1.28; margin-top:12px;">{h_high}</div>
+        <div style="display:flex; gap:35px; align-items:stretch; height:640px; background:{t['panel']}; border:2px solid rgba(255,255,255,0.12); border-radius:26px; padding:42px; box-shadow:0 25px 60px rgba(0,0,0,0.6);">
+            <div style="flex:1.2; display:flex; flex-direction:column; justify-content:center; border-left:12px solid {t['accent']}; padding-left:32px;">
+                <div style="color:#ffffff; font-size:52px; font-weight:700; line-height:1.3;">{h_main}</div>
+                <div style="color:{t['accent']}; font-size:58px; font-weight:700; line-height:1.28; margin-top:12px;">{h_high}</div>
                 <div style="color:#cbd5e1; font-size:28px; margin-top:28px; padding-top:22px; border-top:2px dashed rgba(255,255,255,0.2); line-height:1.42;">{subtext}</div>
             </div>
-            <div style="flex:0.95; border-radius:20px; overflow:hidden; border:4px solid {p['accent']}; position:relative; box-shadow:0 15px 35px rgba(0,0,0,0.5);">
+            <div style="flex:1; border-radius:20px; overflow:hidden; border:4px solid {t['accent']}; position:relative; box-shadow:0 15px 35px rgba(0,0,0,0.5);">
                 <img src="{img_b64}" style="width:100%; height:100%; object-fit:cover; object-position:center;" />
             </div>
         </div>
         """
-    elif layout_mode == "framed_hero":
-        # ব্যাকগ্রাউন্ডে হালকা ছবি ও সামনে গোল্ডেন/অ্যাকসেন্ট ফ্রেমবন্দি ছবি + টেক্সট
+    elif layout == "framed_left":
         stage_html = f"""
         <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div style="background:{p['badge']}; color:{p['b_txt']}; font-size:28px; font-weight:700; padding:10px 30px; border-radius:50px;">● {kicker}</div>
-            <div style="color:{p['accent']}; font-size:27px; font-weight:700;">{bn_date}</div>
+            <div style="background:{t['badge']}; color:{t['b_txt']}; font-size:28px; font-weight:700; padding:10px 30px; border-radius:50px;">● {kicker}</div>
+            <div style="color:{t['accent']}; font-size:27px; font-weight:700;">{bn_date}</div>
         </div>
-        <div style="background:{p['panel']}; border:3px solid {p['accent']}; border-radius:26px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.65);">
-            <div style="display:flex; align-items:center; gap:35px; padding:45px;">
-                <img src="{img_b64}" style="width:310px; height:310px; object-fit:cover; border-radius:20px; border:4px solid #ffffff; flex-shrink:0;" />
+        <div style="background:{t['panel']}; border:3px solid {t['accent']}; border-radius:26px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.65);">
+            <div style="display:flex; align-items:center; gap:38px; padding:45px;">
+                <img src="{img_b64}" style="width:330px; height:330px; object-fit:cover; border-radius:22px; border:4px solid #ffffff; flex-shrink:0;" />
                 <div>
                     <div style="color:#ffffff; font-size:52px; font-weight:700; line-height:1.3;">{h_main}</div>
-                    <div style="color:{p['accent']}; font-size:58px; font-weight:700; line-height:1.26; margin-top:10px;">{h_high}</div>
+                    <div style="color:{t['accent']}; font-size:58px; font-weight:700; line-height:1.26; margin-top:10px;">{h_high}</div>
                 </div>
             </div>
-            <div style="background:rgba(0,0,0,0.45); padding:26px 45px; color:#f1f5f9; font-size:30px; border-top:1px solid rgba(255,255,255,0.15);">
-                <span style="color:{p['accent']}; font-weight:700;">প্রেক্ষাপট:</span> {subtext}
+            <div style="background:rgba(0,0,0,0.45); padding:26px 45px; color:#f1f5f9; font-size:29px; border-top:1px solid rgba(255,255,255,0.15);">
+                <span style="color:{t['accent']}; font-weight:700;">প্রেক্ষাপট:</span> {subtext}
+            </div>
+        </div>
+        """
+    elif layout == "overlay_hero":
+        stage_html = f"""
+        <div style="width:100%; height:760px; border-radius:26px; overflow:hidden; position:relative; border:3px solid {t['accent']}; box-shadow:0 25px 60px rgba(0,0,0,0.7);">
+            <img src="{img_b64}" style="width:100%; height:100%; object-fit:cover; object-position:center;" />
+            <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.85) 60%, #05070b 100%);"></div>
+            <div style="position:absolute; top:30px; left:30px; right:30px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:{t['badge']}; color:{t['b_txt']}; font-size:28px; font-weight:700; padding:8px 28px; border-radius:8px;">■ {kicker}</div>
+                <div style="background:rgba(0,0,0,0.7); color:#fff; font-size:25px; font-weight:600; padding:8px 24px; border-radius:8px;">{bn_date}</div>
+            </div>
+            <div style="position:absolute; bottom:40px; left:45px; right:45px;">
+                <div style="color:#ffffff; font-size:58px; font-weight:700; line-height:1.28; text-shadow:0 4px 15px rgba(0,0,0,0.9);">{h_main}</div>
+                <div style="color:{t['accent']}; font-size:64px; font-weight:700; line-height:1.25; margin-top:8px; text-shadow:0 4px 15px rgba(0,0,0,0.9);">{h_high}</div>
+                <div style="color:#e2e8f0; font-size:29px; margin-top:22px; padding-top:18px; border-top:2px solid {t['accent']}; line-height:1.4;">{subtext}</div>
             </div>
         </div>
         """
     else:
-        # ছবি ছাড়া ভরাট ব্রডকাস্ট গ্রাফিক কার্ড (যদি কখনো ছবি না পাওয়া যায়)
         stage_html = f"""
         <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:22px 35px; border-radius:16px; border:1px solid rgba(255,255,255,0.14);">
-            <div style="background:{p['badge']}; color:{p['b_txt']}; font-size:29px; font-weight:700; padding:8px 30px; border-radius:8px;">■ {kicker}</div>
+            <div style="background:{t['badge']}; color:{t['b_txt']}; font-size:29px; font-weight:700; padding:8px 30px; border-radius:8px;">■ {kicker}</div>
             <div style="color:#ffffff; font-size:27px; font-weight:600;">{bn_date}</div>
         </div>
-        <div style="background:{p['panel']}; border:2px solid rgba(255,255,255,0.15); border-left:16px solid {p['accent']}; border-radius:0 28px 28px 0; padding:60px; box-shadow:0 30px 60px rgba(0,0,0,0.55);">
-            <div style="color:#ffffff; font-size:66px; font-weight:700; line-height:1.3;">{h_main}</div>
-            <div style="color:{p['accent']}; font-size:72px; font-weight:700; line-height:1.25; margin-top:12px;">{h_high}</div>
-            <div style="margin-top:36px; padding-top:26px; border-top:2px dashed rgba(255,255,255,0.22); color:#e2e8f0; font-size:33px; line-height:1.45;">
-                <span style="color:{p['accent']}; font-weight:700;">মূল কথা:</span> {subtext}
+        <div style="background:{t['panel']}; border:2px solid rgba(255,255,255,0.15); border-left:16px solid {t['accent']}; border-radius:0 28px 28px 0; padding:60px; box-shadow:0 30px 60px rgba(0,0,0,0.55);">
+            <div style="color:#ffffff; font-size:64px; font-weight:700; line-height:1.3;">{h_main}</div>
+            <div style="color:{t['accent']}; font-size:70px; font-weight:700; line-height:1.25; margin-top:12px;">{h_high}</div>
+            <div style="margin-top:36px; padding-top:26px; border-top:2px dashed rgba(255,255,255,0.22); color:#e2e8f0; font-size:32px; line-height:1.45;">
+                <span style="color:{t['accent']}; font-weight:700;">মূল কথা:</span> {subtext}
             </div>
         </div>
         """
@@ -423,7 +475,7 @@ def create_standard_photocard(kicker, h_main, h_high, subtext, img_query):
             * {{ margin: 0; padding: 0; box-sizing: border-box; }}
             body {{
                 width: 1080px; height: 1080px;
-                background: radial-gradient(circle at 80% 15%, {p['panel']} 0%, {p['bg']} 85%);
+                background: radial-gradient(circle at 80% 15%, {t['panel']} 0%, {t['bg']} 85%);
                 font-family: 'Hind Siliguri', sans-serif;
                 display: flex; flex-direction: column; justify-content: space-between;
                 position: relative; overflow: hidden;
@@ -433,25 +485,25 @@ def create_standard_photocard(kicker, h_main, h_high, subtext, img_query):
                 background-image: radial-gradient(rgba(255,255,255,0.1) 1.5px, transparent 1.5px);
                 background-size: 32px 32px; opacity: 0.4; z-index: 1;
             }}
-            .top-bar {{ width: 100%; height: 16px; background: linear-gradient(90deg, {p['badge']}, {p['accent']}); z-index: 5; }}
-            .main-wrap {{ position: relative; z-index: 3; flex: 1; padding: 45px 65px 35px 65px; display: flex; flex-direction: column; justify-content: space-between; }}
+            .top-bar {{ width: 100%; height: 16px; background: linear-gradient(90deg, {t['badge']}, {t['accent']}); z-index: 5; }}
+            .main-wrap {{ position: relative; z-index: 3; flex: 1; padding: 42px 60px 32px 60px; display: flex; flex-direction: column; justify-content: space-between; }}
             .footer-bar {{
                 position: relative; z-index: 5;
-                background: #05070b; border-top: 3px solid {p['accent']};
-                padding: 26px 65px; display: flex; justify-content: space-between; align-items: center;
+                background: #05070b; border-top: 3px solid {t['accent']};
+                padding: 26px 60px; display: flex; justify-content: space-between; align-items: center;
             }}
             .brand-left {{ display: flex; align-items: center; gap: 20px; }}
             .logo {{
-                width: 68px; height: 68px; background: {p['accent']}; color: #000;
-                font-size: 44px; font-weight: 700; border-radius: 14px;
+                width: 66px; height: 66px; background: {t['accent']}; color: #000;
+                font-size: 42px; font-weight: 700; border-radius: 14px;
                 display: flex; align-items: center; justify-content: center;
             }}
-            .b-title {{ color: #ffffff; font-size: 42px; font-weight: 700; line-height: 1.1; }}
+            .b-title {{ color: #ffffff; font-size: 40px; font-weight: 700; line-height: 1.1; }}
             .b-sub {{ color: #94a3b8; font-size: 22px; margin-top: 4px; }}
             .pill {{
-                background: rgba(255,255,255,0.08); border: 1.5px solid {p['accent']};
-                color: {p['accent']}; padding: 10px 28px; border-radius: 50px;
-                font-size: 25px; font-weight: 700;
+                background: rgba(255,255,255,0.08); border: 1.5px solid {t['accent']};
+                color: {t['accent']}; padding: 10px 28px; border-radius: 50px;
+                font-size: 24px; font-weight: 700;
             }}
         </style>
     </head>
@@ -465,7 +517,7 @@ def create_standard_photocard(kicker, h_main, h_high, subtext, img_query):
             <div class="brand-left">
                 <div class="logo">দৃ</div>
                 <div>
-                    <div class="b-title">দৃষ্টিকোণ <span style="color:{p['accent']};font-size:28px;">| Drishtykon</span></div>
+                    <div class="b-title">দৃষ্টিকোণ <span style="color:{t['accent']};font-size:28px;">| Drishtykon</span></div>
                     <div class="b-sub">সত্য ও ইনসাফের পক্ষে আপসহীন বিশ্লেষণ</div>
                 </div>
             </div>
@@ -478,16 +530,15 @@ def create_standard_photocard(kicker, h_main, h_high, subtext, img_query):
     with sync_playwright() as p_pw:
         browser = p_pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox"])
         page = browser.new_page(viewport={"width": 1080, "height": 1080})
-        # networkidle এর বদলে domcontentloaded দেওয়া হয়েছে যাতে কখনোই টাইমআউট হয়ে ক্র্যাশ না করে
         page.set_content(html, wait_until="domcontentloaded", timeout=60000)
         page.wait_for_timeout(2000)
         page.screenshot(path=output_path, type="jpeg", quality=95)
         browser.close()
     return output_path
 
-# ================= ১০. ফেসবুকে পাবলিশ করা =================
+# ================= ১১. ফেসবুকে পাবলিশ করা =================
 def publish_to_facebook(content, image_path, is_text_only):
-    if is_text_only or not image_path or not os.path.exists(image_path):
+    if is_text_only:
         url = f"https://graph.facebook.com/v26.0/{FB_PAGE_ID}/feed"
         payload = {'message': content, 'access_token': FB_ACCESS_TOKEN}
         response = requests.post(url, data=payload, timeout=30)
@@ -500,24 +551,20 @@ def publish_to_facebook(content, image_path, is_text_only):
             
     result = response.json()
     if response.status_code == 200:
-        print(f"আলহামদুলিল্লাহ! সফলভাবে ফেসবুকে পোস্ট হয়েছে! Post ID: {result.get('id')}")
+        print(f"আলহামদুলিল্লাহ! সফলভাবে পোস্ট হয়েছে! Post ID: {result.get('id')}")
     else:
         raise RuntimeError(f"ফেসবুক পোস্ট এরর: {result}")
 
-# ================= ১১. মূল এক্সিকিউশন (১০০% ক্র্যাশ-প্রুফ) =================
+# ================= ১২. মূল এক্সিকিউশন =================
 if __name__ == "__main__":
-    is_text_only, kicker, h_main, h_high, subtext, img_query, post_text = generate_dynamic_post()
+    is_text_only, design_idx, kicker, h_main, h_high, subtext, img_query, post_text = generate_dynamic_post()
     
-    post_mode = "টেক্সট অনলি (ফটো ছাড়া)" if is_text_only else f"ছবিসহ ফটোকার্ড (সার্চ: {img_query})"
+    post_mode = "টেক্সট অনলি (ফটো ছাড়া)" if is_text_only else f"ছবিসহ ফটোকার্ড (ডিজাইন #{design_idx} | সার্চ: {img_query})"
     print(f"\n[পোস্টের ধরন]: {post_mode}")
     print(f"\n--- তৈরি হওয়া পোস্ট ---\n{post_text}\n----------------------\n")
     
     if is_text_only:
         publish_to_facebook(post_text, None, True)
     else:
-        try:
-            photocard_path = create_standard_photocard(kicker, h_main, h_high, subtext, img_query)
-            publish_to_facebook(post_text, photocard_path, False)
-        except Exception as e:
-            print(f"ফটোকার্ড তৈরিতে সমস্যা হওয়ায় সরাসরি টেক্সট পোস্ট করা হচ্ছে: {e}")
-            publish_to_facebook(post_text, None, True)
+        photocard_path = create_standard_photocard(design_idx, kicker, h_main, h_high, subtext, img_query)
+        publish_to_facebook(post_text, photocard_path, False)
