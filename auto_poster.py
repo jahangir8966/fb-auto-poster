@@ -1,5 +1,3 @@
-অবশ্যই! রিলসের ভয়েসের রোবটিক ভাব সম্পূর্ণ দূর করে একদম স্বাভাবিক ও আকর্ষণীয় প্রাকৃতিক বাংলা ভয়েস, নতুন ইউনিক উক্তি এবং আপনার ৬টি পছন্দের স্টাইলের ফটোকার্ড রোটেশন সহ সম্পূর্ণ আপডেট করা auto_poster.py কোডটি নিচে দেওয়া হলো।
-আপনার গিটহাব রিপোজিটরির auto_poster.py ফাইলের আগের সব কোড মুছে দিয়ে এই কোডটি পেস্ট করে সেভ করে দিন:
 import os
 import re
 import json
@@ -62,7 +60,7 @@ CATEGORIES = [
     },
     {
         "name": "নবী-রাসুল ও সাহাবীদের উক্তি",
-        "prompt_hint": "হযরত মুহাম্মদ (সা.), হযরত আলী (را.), হযরত উমর (را.) বা সাহাবীদের অমূল্য বাণী",
+        "prompt_hint": "হযরত মুহাম্মদ (সা.), হযরত আলী (রা.), হযরত উমর (রা.) বা সাহাবীদের অমূল্য বাণী",
         "sub_topics": ["প্রজ্ঞা ও জ্ঞান", "সাহস ও সত্য", "বন্ধুত্ব ও বিশ্বাস", "সময়ের মূল্য", "নীরবতার শক্তি", "বিপদে ধৈর্য"],
         "img_keywords": ["old vintage book and candle", "desert caravan dramatic sky", "ancient archway sunlight"]
     },
@@ -228,7 +226,6 @@ def generate_unique_content(category_obj, history_lines):
         except Exception:
             time.sleep(1)
 
-    # ফলব্যাক থেকে ইউনিক বেছে নেওয়া
     shuffled = random.sample(FALLBACK_QUOTES, len(FALLBACK_QUOTES))
     for fb in shuffled:
         if not is_duplicate(fb["quote"], history_lines):
@@ -238,7 +235,7 @@ def generate_unique_content(category_obj, history_lines):
                 "author": fb["author"], "role": fb["role"],
                 "box1_top": fb["box1_top"], "box1_bold": fb["box1_bold"],
                 "box2_top": fb["box2_top"], "box2_bold": fb["box2_bold"],
-                "voice_script": f"{fb['quote']}। জীবন চলার পথে কথাটি অত্যন্ত সত্য।",
+                "voice_script": fb["voice_script"],
                 "caption": fb["caption"], "img_keyword": fb["img_q"]
             }
 
@@ -249,7 +246,7 @@ def generate_unique_content(category_obj, history_lines):
         "author": fb["author"], "role": fb["role"],
         "box1_top": fb["box1_top"], "box1_bold": fb["box1_bold"],
         "box2_top": fb["box2_top"], "box2_bold": fb["box2_bold"],
-        "voice_script": f"{fb['quote']}। জীবন চলার পথে কথাটি অত্যন্ত সত্য।",
+        "voice_script": fb["voice_script"],
         "caption": fb["caption"], "img_keyword": fb["img_q"]
     }
 
@@ -394,15 +391,13 @@ async def render_photocard(content, style_idx, thumb_path, output_img="photocard
     return output_img
 
 # ==========================================
-# ৭. প্রাকৃতিক বাংলা ভয়েস ও রিলস রেন্ডারার (রোবটিক ভাব মুক্ত)
+# ৭. প্রাকৃতিক বাংলা ভয়েস ও রিলস রেন্ডারার
 # ==========================================
 async def generate_natural_bengali_voice(script_text, final_voice_path="voice.mp3"):
-    # মাইক্রোসফটের সেরা বাংলা নিউরাল ভয়েস যা একদম সাবলীল ও প্রাকৃতিক শোনায়
     clean_text = script_text.replace("।", "। ... ").replace(",", ", ")
     comm = edge_tts.Communicate(clean_text, "bn-BD-PradeepNeural", rate="-4%", pitch="-1Hz")
     await comm.save("base_bn.mp3")
 
-    # স্টুডিও ফিল্টার দিয়ে কণ্ঠকে আরও গভীর, উষ্ণ এবং জীবন্ত করা
     studio_filter = (
         "equalizer=f=120:width_type=o:width=2:g=4.0,"
         "equalizer=f=3200:width_type=o:width=2:g=-3.0,"
@@ -528,4 +523,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
