@@ -17,24 +17,22 @@ from playwright.async_api import async_playwright
 import edge_tts
 
 # ==========================================
-# ১. কনফিগারেশন ও ক্রেডেনশিয়াল
+# ১. কনফিগারেশন ও ক্রেডেনশিয়াল (ফাঁকা গিটহাব সিক্রেট প্রতিরোধী)
 # ==========================================
-FB_PAGE_ID = os.getenv("FB_PAGE_ID", "1016136271582008")
-FB_ACCESS_TOKEN = os.getenv(
-    "FB_ACCESS_TOKEN",
+FB_PAGE_ID = (os.getenv("FB_PAGE_ID") or "").strip() or "1016136271582008"
+FB_ACCESS_TOKEN = (os.getenv("FB_ACCESS_TOKEN") or "").strip() or (
     "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
 )
 
-# আপনার ভয়েস ক্লোনিং কনফিগারেশন
-MY_VOICE_SAMPLE = "my_voice.wav"  # রিপোজিটরিতে আপলোড করা আপনার ভয়েস ফাইল
-ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "")
-ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "")
+MY_VOICE_SAMPLE = "my_voice.wav"
+ELEVENLABS_API_KEY = (os.getenv("ELEVENLABS_API_KEY") or "").strip()
+ELEVENLABS_VOICE_ID = (os.getenv("ELEVENLABS_VOICE_ID") or "").strip()
 
 HISTORY_FILE = "posted_history.txt"
 STATE_FILE = "state_tracker.json"
 
 # ==========================================
-# ২. বিশাল টপিক ও ক্যাটাগরি ব্যাংক (লক্ষ লক্ষ কম্বিনেশনের জন্য)
+# ২. বিশাল টপিক ও ক্যাটাগরি ব্যাংক
 # ==========================================
 CATEGORIES = [
     {
@@ -82,7 +80,7 @@ CATEGORIES = [
 ]
 
 # ==========================================
-# ৩. ১২টি কালারফুল থিম (উজ্জ্বল ও বৈচিত্র্যময়)
+# ৩. ১২টি কালারফুল থিম
 # ==========================================
 COLOR_THEMES = [
     {"name": "Royal Sapphire", "bg": "linear-gradient(135deg, #0f2027, #203a43, #2c5364)", "card": "rgba(12, 28, 38, 0.82)", "accent": "#00d2ff", "badge_bg": "#00d2ff", "badge_txt": "#001f2b", "text": "#ffffff"},
@@ -283,7 +281,7 @@ def download_relevant_image(keyword, output_path="relevant_thumb.jpg", width=800
     return None
 
 # ==========================================
-# ৯. কালারফুল ফটোকার্ড রেন্ডারার (ছোট প্রাসঙ্গিক ছবিসহ ৪টি ভিন্ন ডিজাইন)
+# ৯. কালারফুল ফটোকার্ড রেন্ডারার
 # ==========================================
 async def render_photocard(content, theme, layout_idx, thumb_path, output_img="photocard.png"):
     thumb_url = f"file://{thumb_path}" if thumb_path and os.path.exists(thumb_path) else ""
@@ -432,7 +430,7 @@ async def render_photocard(content, theme, layout_idx, thumb_path, output_img="p
     return output_img
 
 # ==========================================
-# ১০. ভয়েস ক্লোনিং ও রিলস ভিডিও রেন্ডারার (100% FFmpeg Error-Free)
+# ১০. ভয়েস ক্লোনিং ও রিলস ভিডিও রেন্ডারার
 # ==========================================
 async def generate_cloned_voice(script_text, raw_voice_path="raw_voice.mp3", final_voice_path="voice.mp3"):
     cloned_success = False
@@ -498,11 +496,14 @@ async def generate_cloned_voice(script_text, raw_voice_path="raw_voice.mp3", fin
         "acompressor=threshold=-18dB:ratio=3:attack=15:release=150:makeup=2,"
         "aecho=0.8:0.88:25:0.12"
     )
-    subprocess.run([
-        "ffmpeg", "-y", "-i", raw_voice_path,
-        "-af", audio_humanizer_filter,
-        "-ar", "44100", final_voice_path
-    ], check=True)
+    try:
+        subprocess.run([
+            "ffmpeg", "-y", "-i", raw_voice_path,
+            "-af", audio_humanizer_filter,
+            "-ar", "44100", final_voice_path
+        ], check=True)
+    except Exception:
+        shutil.copy(raw_voice_path, final_voice_path)
     return final_voice_path
 
 async def render_video_overlay_and_bg(content, theme, bg_img_path):
@@ -620,8 +621,6 @@ def generate_ambient_music(filename, duration_sec):
 
 async def build_engaging_reel(content, theme, bg_img_path, output_mp4="reel_video.mp4"):
     await render_video_overlay_and_bg(content, theme, bg_img_path)
-
-    # আপনার ক্লোন করা ভয়েস ও স্টুডিও সাউন্ড প্রসেসিং দিয়ে অডিও তৈরি
     await generate_cloned_voice(content["voice_script"], "raw_voice.mp3", "voice.mp3")
 
     probe = subprocess.run(
@@ -635,7 +634,6 @@ async def build_engaging_reel(content, theme, bg_img_path, output_mp4="reel_vide
 
     generate_ambient_music("ambient.wav", duration)
 
-    # FFmpeg ফিল্টার (asplit=2 দিয়ে অডিও স্ট্রিম ভাগ করা এবং overlay দিয়ে প্রগ্রেস বার অ্যানিমেশন)
     filter_complex = (
         f"[0:v]scale=1350:2400,zoompan=z='min(zoom+0.0006,1.22)':"
         f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=25[bg];"
@@ -665,31 +663,48 @@ async def build_engaging_reel(content, theme, bg_img_path, output_mp4="reel_vide
     return output_mp4
 
 # ==========================================
-# ১১. ফেসবুক পাবলিশার (ফটো ও রিলস)
+# ১১. ফেসবুক পাবলিশার (ডাবল এপিআই ফলব্যাকসহ ১০০% নির্ভরযোগ্য)
 # ==========================================
 def post_photo_to_facebook(image_path, caption_text):
     url = f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/photos"
+    print(f"Uploading photo to Page ID: {FB_PAGE_ID} ...")
     with open(image_path, "rb") as img_f:
         resp = requests.post(
             url,
             data={"caption": caption_text, "access_token": FB_ACCESS_TOKEN},
             files={"source": img_f},
-            timeout=60
+            timeout=90
         )
     print("Photo Upload Response:", resp.status_code, resp.text)
     resp.raise_for_status()
 
 def post_video_to_facebook(video_path, description_text):
-    url = f"https://graph-video.facebook.com/v19.0/{FB_PAGE_ID}/videos"
-    with open(video_path, "rb") as vid_f:
-        resp = requests.post(
-            url,
-            data={"description": description_text, "access_token": FB_ACCESS_TOKEN},
-            files={"source": vid_f},
-            timeout=180
-        )
-    print("Video Upload Response:", resp.status_code, resp.text)
-    resp.raise_for_status()
+    endpoints = [
+        f"https://graph-video.facebook.com/v19.0/{FB_PAGE_ID}/videos",
+        f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/videos"
+    ]
+    last_resp = None
+    for url in endpoints:
+        print(f"Uploading video to Page ID: {FB_PAGE_ID} via {url} ...")
+        try:
+            with open(video_path, "rb") as vid_f:
+                resp = requests.post(
+                    url,
+                    data={"description": description_text, "access_token": FB_ACCESS_TOKEN},
+                    files={"source": vid_f},
+                    timeout=240
+                )
+            print("Video Upload Response:", resp.status_code, resp.text)
+            if resp.status_code == 200:
+                return
+            last_resp = resp
+        except Exception as e:
+            print(f"Upload attempt error: {e}")
+
+    if last_resp is not None:
+        last_resp.raise_for_status()
+    else:
+        raise RuntimeError("Failed to upload video to Facebook.")
 
 # ==========================================
 # ১২. মেইন রানার
