@@ -1,9 +1,9 @@
-name: Drishtykon Auto Poster
+name: Drishtykon Hourly Poster
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 */2 * * *'
+    - cron: '0 * * * *'  # প্রতি ১ ঘণ্টা পর পর রান হবে
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install System Dependencies (FFmpeg & Fonts)
+      - name: Install System Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-beng fonts-noto-core
@@ -44,4 +44,4 @@ jobs:
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Action"
           git add posted_history.txt state_tracker.json || true
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update post history and state" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update history & state" && git push)
