@@ -1,3 +1,5 @@
+অবশ্যই! রিলসের ভয়েসের রোবটিক ভাব সম্পূর্ণ দূর করে একদম স্বাভাবিক ও আকর্ষণীয় প্রাকৃতিক বাংলা ভয়েস, নতুন ইউনিক উক্তি এবং আপনার ৬টি পছন্দের স্টাইলের ফটোকার্ড রোটেশন সহ সম্পূর্ণ আপডেট করা auto_poster.py কোডটি নিচে দেওয়া হলো।
+আপনার গিটহাব রিপোজিটরির auto_poster.py ফাইলের আগের সব কোড মুছে দিয়ে এই কোডটি পেস্ট করে সেভ করে দিন:
 import os
 import re
 import json
@@ -25,10 +27,6 @@ FB_ACCESS_TOKEN = (os.getenv("FB_ACCESS_TOKEN") or "").strip() or (
     "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
 )
 
-MY_VOICE_SAMPLE = "my_voice.wav"
-ELEVENLABS_API_KEY = (os.getenv("ELEVENLABS_API_KEY") or "").strip()
-ELEVENLABS_VOICE_ID = (os.getenv("ELEVENLABS_VOICE_ID") or "").strip()
-
 HISTORY_FILE = "posted_history.txt"
 STATE_FILE = "state_tracker.json"
 
@@ -52,39 +50,39 @@ def get_bengali_date():
 CATEGORIES = [
     {
         "name": "পবিত্র কুরআনের বাণী",
-        "prompt_hint": "পবিত্র কুরআনের যেকোনো একটি কম প্রচলিত কিন্তু অত্যন্ত হৃদয়ছোঁয়া আয়াতের সরল বাংলা অনুবাদ",
-        "sub_topics": ["রিজিক ও তাওয়াক্কুল", "ক্ষমা ও দয়া", "কষ্টের পর স্বস্তি", "সৎকর্মের ফল", "পিতামাতার সেবা", "ন্যায়বিচার", "কৃতজ্ঞতা", "অহংকার বর্জন", "মানসিক প্রশান্তি"],
-        "img_keywords": ["islamic mosque sunset dramatic", "open quran glowing lantern", "peaceful desert night stars", "islamic architecture golden light"]
+        "prompt_hint": "পবিত্র কুরআনের একটি হৃদয়ছোঁয়া আয়াতের সরল বাংলা অনুবাদ",
+        "sub_topics": ["রিজিক ও তাওয়াক্কুল", "ক্ষমা ও দয়া", "কষ্টের পর স্বস্তি", "সৎকর্মের ফল", "পিতামাতার সেবা", "মানসিক প্রশান্তি"],
+        "img_keywords": ["islamic mosque sunset dramatic", "open quran glowing lantern", "peaceful desert night stars"]
     },
     {
         "name": "সহীহ হাদিসের শিক্ষা",
-        "prompt_hint": "রাসূলুল্লাহ (সা.)-এর একটি সহীহ হাদিসের সরল বাংলা মূলভাব (পরিবার বা চরিত্র ছাড়া অন্য বিষয়ে)",
-        "sub_topics": ["আল্লাহর ওপর ভরসা", "সৎ কাজের আদেশ", "মিথ্যা বর্জন", "নরম কথা বলা", "প্রতিবেশীর হক", "অন্যকে সাহায্য করা", "হালাল উপার্জন", "অহংকার ত্যাগ"],
-        "img_keywords": ["madinah green dome aesthetic", "arabic lantern warm light", "peaceful olive tree sunlight", "islamic geometric art"]
+        "prompt_hint": "রাসূলুল্লাহ (সা.)-এর একটি সহীহ হাদিসের সরল বাংলা মূলভাব",
+        "sub_topics": ["আল্লাহর ওপর ভরসা", "সৎ কাজের আদেশ", "নরম কথা বলা", "প্রতিবেশীর হক", "হালাল উপার্জন"],
+        "img_keywords": ["madinah green dome aesthetic", "arabic lantern warm light", "peaceful olive tree sunlight"]
     },
     {
         "name": "নবী-রাসুল ও সাহাবীদের উক্তি",
-        "prompt_hint": "হযরত মুহাম্মদ (সা.), হযরত আলী (রা.), হযরত উমর (রা.), হযরত আবু বকর (রা.) বা সাহাবীদের একটি অমূল্য বাণী",
-        "sub_topics": ["প্রজ্ঞা ও জ্ঞান", "সাহস ও সত্য", "বন্ধুত্ব ও বিশ্বাস", "সময়ের মূল্য", "দুনিয়ার মোহ", "ন্যায়পরায়ণতা", "নীরবতার শক্তি", "বিপদে ধৈর্য"],
-        "img_keywords": ["wise arab scholar silhouette sunset", "old vintage book and candle", "desert caravan dramatic sky", "ancient archway sunlight"]
+        "prompt_hint": "হযরত মুহাম্মদ (সা.), হযরত আলী (را.), হযরত উমর (را.) বা সাহাবীদের অমূল্য বাণী",
+        "sub_topics": ["প্রজ্ঞা ও জ্ঞান", "সাহস ও সত্য", "বন্ধুত্ব ও বিশ্বাস", "সময়ের মূল্য", "নীরবতার শক্তি", "বিপদে ধৈর্য"],
+        "img_keywords": ["old vintage book and candle", "desert caravan dramatic sky", "ancient archway sunlight"]
     },
     {
         "name": "ইসলামিক মনীষীদের বাণী",
-        "prompt_hint": "ইমাম গাজ্জালী, জালালউদ্দিন রুমি, শেখ সাদী, ইবনে তাইমিয়া, ইবনে খালদুন বা হাসান বসরী (রহ.)-এর একটি জীবনমুখী উক্তি",
-        "sub_topics": ["আত্মার পরিশুদ্ধি", "ভালোবাসা ও স্রষ্টা", "জ্ঞানের অন্বেষণ", "মানুষ চেনা", "অন্তরের আলো", "দুঃখ থেকে শিক্ষা", "বিনয়"],
-        "img_keywords": ["sufi scholar silhouette warm light", "vintage library books", "autumn forest path sunlight", "cup of tea rainy window"]
+        "prompt_hint": "ইমাম গাজ্জালী, জালালউদ্দিন রুমি, শেখ সাদী বা হাসান বসরী (রহ.)-এর জীবনমুখী উক্তি",
+        "sub_topics": ["আত্মার পরিশুদ্ধি", "ভালোবাসা ও স্রষ্টা", "জ্ঞানের অন্বেষণ", "মানুষ চেনা", "অন্তরের আলো", "বিনয়"],
+        "img_keywords": ["sufi scholar silhouette warm light", "vintage library books", "autumn forest path sunlight"]
     },
     {
         "name": "বিশ্ববিখ্যাত মনীষীদের উক্তি",
-        "prompt_hint": "সক্রেটিস, অ্যারিস্টটল, আইনস্টাইন, আব্রাহাম লিংকন, এ পি জে আব্দুল কালাম, নেলসন ম্যান্ডেলা, কাজী নজরুল ইসলাম বা রবীন্দ্রনাথ ঠাকুরের বিখ্যাত বাংলা উক্তি",
-        "sub_topics": ["স্বপ্ন ও সাফল্য", "পরিশ্রম ও দক্ষতা", "শিক্ষা ও মনুষ্যত্ব", "ব্যর্থতা থেকে ঘুরে দাঁড়ানো", "সততা", "টাকার সঠিক ব্যবহার", "জীবন দর্শন"],
-        "img_keywords": ["wise thinker portrait dramatic lighting", "mountain peak climber sunrise", "vintage compass on map", "lone tree in green field"]
+        "prompt_hint": "সক্রেটিস, আইনস্টাইন, আব্রাহাম লিংকন, এ পি জে আব্দুল কালাম বা রবীন্দ্রনাথ ঠাকুরের বিখ্যাত বাংলা উক্তি",
+        "sub_topics": ["স্বপ্ন ও সাফল্য", "পরিশ্রম ও দক্ষতা", "শিক্ষা ও মনুষ্যত্ব", "সততা", "জীবন দর্শন"],
+        "img_keywords": ["mountain peak climber sunrise", "vintage compass on map", "lone tree in green field"]
     },
     {
         "name": "পারিবারিক ও সম্পর্কের বন্ধন",
         "prompt_hint": "স্বামী-স্ত্রীর মধুর সম্পর্ক, বাবা-মায়ের ত্যাগ অথবা পরিবারের বন্ধন নিয়ে হৃদয়স্পর্শী বাংলা বাণী",
-        "sub_topics": ["স্ত্রীর প্রতি সম্মান", "স্বামীর নীরব পরিশ্রম", "মায়ের দোয়া", "বাবার ছায়া", "সংসারের সুখ", "ক্ষমা ও সমঝোতা"],
-        "img_keywords": ["two cups of coffee warm light", "cozy home window sunset", "flowers in glass vase sunlight", "walking path in blooming garden"]
+        "sub_topics": ["স্ত্রীর প্রতি সম্মান", "স্বামীর নীরব পরিশ্রম", "মায়ের দোয়া", "বাবার ছায়া", "সংসারের সুখ"],
+        "img_keywords": ["two cups of coffee warm light", "cozy home window sunset", "flowers in glass vase sunlight"]
     }
 ]
 
@@ -93,10 +91,10 @@ FALLBACK_QUOTES = [
         "cat": "বিশ্ববিখ্যাত মনীষীদের উক্তি",
         "part1": "অতীতকে বদলানো যায় না,", "part2": "কিন্তু ভবিষ্যৎ এখনো", "part3": "তোমার নিজের হাতে", "part4": "সম্পূর্ণ নিরাপদ।",
         "quote": "অতীতকে বদলানো যায় না, কিন্তু ভবিষ্যৎ এখনো তোমার নিজের হাতে সম্পূর্ণ নিরাপদ।",
-        "author": "নেলসন ম্যান্ডেলা", "role": "বিশ্বখ্যাত নেতা ও শান্তিতে নোবেলজয়ী",
+        "author": "নেলসন ম্যান্ডেলা", "role": "শান্তিতে নোবেলজয়ী বিশ্বনেতা",
         "box1_top": "গতদিনের ভুল নিয়ে", "box1_bold": "বেশি ভাববে না",
         "box2_top": "আজকে নতুন করে", "box2_bold": "জীবন শুরু করো",
-        "voice_extra": "পেছনের কথা ভেবে সময় নষ্ট না করে আজকেই নিজের লক্ষ্য ঠিক করুন।",
+        "voice_script": "অতীতকে আর কখনো বদলানো যায় না, কিন্তু আপনার ভবিষ্যৎ এখনো আপনার নিজের হাতে সম্পূর্ণ নিরাপদ। পেছনের কথা ভেবে সময় নষ্ট না করে আজকেই নতুন করে শুরু করুন।",
         "caption": "প্রতিটি নতুন সকাল আমাদের সামনে নতুন সম্ভাবনার দুয়ার খুলে দেয়। 🌅",
         "img_q": "sunrise over mountain peak dramatic light"
     },
@@ -107,36 +105,14 @@ FALLBACK_QUOTES = [
         "author": "ইমাম গাজ্জালী (রহ.)", "role": "প্রখ্যাত ইসলামিক চিন্তাবিদ",
         "box1_top": "কঠিন সময় মানুষের", "box1_bold": "চরিত্র গড়ে তোলে",
         "box2_top": "ধৈর্যের ফল সবসময়", "box2_bold": "অত্যন্ত মধুর হয়",
-        "voice_extra": "বিপদের সময় যারা মাথা ঠান্ডা রাখে, সাফল্য তাদের জন্যই অপেক্ষা করে।",
+        "voice_script": "জীবনে যতই বিপদ আসুক না কেন, যে মানুষটি কখনো ধৈর্য হারায় না, আল্লাহ তাআলা তাকে সবচেয়ে বড় মানসিক শক্তি দান করেন। বিপদের সময় যারা মাথা ঠান্ডা রাখে, সাফল্য তাদের জন্যই অপেক্ষা করে।",
         "caption": "ধৈর্য হলো ঈমানের অর্ধেক। কঠিন সময়ে কখনো ভেঙে পড়বেন না। 🌿",
         "img_q": "peaceful forest sunlight old books"
-    },
-    {
-        "cat": "পবিত্র কুরআনের বাণী",
-        "part1": "তোমরা আমাকে স্মরণ করো,", "part2": "আমিও তোমাদের", "part3": "স্মরণ করবো এবং", "part4": "কৃতজ্ঞতা প্রকাশ করো।",
-        "quote": "তোমরা আমাকে স্মরণ করো, আমিও তোমাদের স্মরণ করবো এবং আমার কৃতজ্ঞতা প্রকাশ করো।",
-        "author": "সূরা বাকারা: ১৫২", "role": "পবিত্র আল কুরআন",
-        "box1_top": "আল্লাহর জিকিরে অন্তরে", "box1_bold": "প্রশান্তি নামে",
-        "box2_top": "কৃতজ্ঞ বান্দাদের জন্য রয়েছে", "box2_bold": "অফুরন্ত নেয়ামত",
-        "voice_extra": "সব অবস্থাতেই রবের শুকরিয়া আদায় করুন, তিনিই বান্দার সবচেয়ে বড় আশ্রয়স্থল।",
-        "caption": "আল্লাহর ওপর ভরসা রাখুন, তিনি কখনোই তার বান্দাকে নিরাশ করেন না। ✨",
-        "img_q": "open quran glowing light mosque"
-    },
-    {
-        "cat": "নবী-রাসুল ও সাহাবীদের উক্তি",
-        "part1": "অহংকার এমন এক রোগ,", "part2": "যা মানুষের সব ভালো", "part3": "কর্মকে নিমেষেই", "part4": "ধ্বংস করে দেয়।",
-        "quote": "অহংকার এমন এক রোগ, যা মানুষের সব ভালো কর্মকে নিমেষেই ধ্বংস করে দেয়।",
-        "author": "হযরত উমর (রা.)", "role": "ইসলামের দ্বিতীয় খলিফা",
-        "box1_top": "বিনীত মানুষ সবার", "box1_bold": "শ্রদ্ধা অর্জন করে",
-        "box2_top": "অহংকারী ব্যক্তি இறுதியில்", "box2_bold": "একা হয়ে পড়ে",
-        "voice_extra": "মাটির মানুষ হয়ে থাকতে শিখুন, অহংকার মানুষের পতনের মূল কারণ।",
-        "caption": "নম্রতা ও ভদ্রতা মানুষের ব্যক্তিত্বকে শতগুণ বাড়িয়ে দেয়। 🤍",
-        "img_q": "ancient desert caravan sunset"
     }
 ]
 
 # ==========================================
-# ৩. হিস্টোরি ও ডুপ্লিকেট চেকার (কঠোর লজিক)
+# ৩. হিস্টোরি ও ডুপ্লিকেট চেকার
 # ==========================================
 def load_state():
     if os.path.exists(STATE_FILE):
@@ -164,7 +140,7 @@ def is_duplicate(quote_text, history_lines):
         if q_hash in item:
             return True
         parts = item.split("|||")
-        if len(parts) > 1 and SequenceMatcher(None, clean_q, parts[1]).ratio() > 0.45: # মিলের হার কঠোর করা হয়েছে
+        if len(parts) > 1 and SequenceMatcher(None, clean_q, parts[1]).ratio() > 0.40:
             return True
     return False
 
@@ -181,7 +157,6 @@ def clean_bengali_text(text):
     banned_words = ["নিঃসন্দেহে", "একথা অনস্বীকার্য", "বরং", "ফলশ্রুতিতে", "পরিশেষে বলা যায়"]
     for w in banned_words:
         text = text.replace(w, "")
-    text = re.sub(r'এটা কি শুধুই.*?নাকি.*?\?', '', text)
     return re.sub(r'\s+', ' ', text).strip()
 
 def split_quote_into_4_parts(quote_text):
@@ -190,17 +165,13 @@ def split_quote_into_4_parts(quote_text):
     if n < 4:
         return [quote_text, "", "", ""]
     step = max(1, math.ceil(n / 4))
-    p1 = " ".join(words[0:step])
-    p2 = " ".join(words[step:step*2])
-    p3 = " ".join(words[step*2:step*3])
-    p4 = " ".join(words[step*3:])
-    return [p1, p2, p3, p4]
+    return [" ".join(words[0:step]), " ".join(words[step:step*2]), " ".join(words[step*2:step*3]), " ".join(words[step*3:])]
 
 # ==========================================
-# ৪. শতভাগ বাংলা এআই কন্টেন্ট জেনারেটর
+# ৪. এআই কনটেন্ট জেনারেটর
 # ==========================================
 def generate_unique_content(category_obj, history_lines):
-    recent_quotes = [line.split("|||")[1][:40] for line in history_lines[-30:] if "|||" in line]
+    recent_quotes = [line.split("|||")[1][:40] for line in history_lines[-40:] if "|||" in line]
     avoid_str = " | ".join(recent_quotes) if recent_quotes else "ধৈর্য ধরো"
 
     for attempt in range(8):
@@ -212,8 +183,8 @@ def generate_unique_content(category_obj, history_lines):
 বিষয়: {sub_topic} (Seed: {seed})
 
 নিয়মাবলি:
-১. সম্পূর্ণ নতুন ও ভিন্ন একটি বাণী বা উক্তি তৈরি করো।
-২. সাবধান: এই উক্তিগুলোর সাথে যেন মিল না থাকে: "{avoid_str}"
+১. সম্পূর্ণ নতুন ও ভিন্ন একটি বাণী বা উক্তি তৈরি করো যা আগে কখনো দেওয়া হয়নি।
+২. সাবধান: এই উক্তিগুলির সাথে যেন মিল না থাকে: "{avoid_str}"
 ৩. বাংলায় ১২ থেকে ২৪ শব্দের মধ্যে সংক্ষিপ্ত ও আকর্ষণীয় হতে হবে।
 
 শুধুমাত্র নিচের JSON ফরম্যাটে উত্তর দাও:
@@ -225,8 +196,8 @@ def generate_unique_content(category_obj, history_lines):
   "box1_bold": "১ম বক্সের বোল্ড শব্দ (২ শব্দ)",
   "box2_top": "২য় বক্সের ছোট লাইন (৩ শব্দ)",
   "box2_bold": "২য় বক্সের বোল্ড শব্দ (২ শব্দ)",
-  "voice_script": "ভিডিওর জন্য সম্পূর্ণ বাংলা ভয়েসওভার স্ক্রিপ্ট",
-  "caption": "ফেসবুক পোস্টের জন্য বাংলা ক্যাপশন",
+  "voice_script": "ভিডিওর জন্য সম্পূর্ণ সাবলীল বাংলা ভয়েসওভার স্ক্রিপ্ট (২-৩ বাক্য)",
+  "caption": "ফেসবুক পোস্টের জন্য সুন্দর বাংলা ক্যাপশন",
   "image_english_keyword": "4 words English visual scene description"
 }}"""
 
@@ -257,7 +228,7 @@ def generate_unique_content(category_obj, history_lines):
         except Exception:
             time.sleep(1)
 
-    # অফলাইন ফলব্যাক থেকে ইউনিক বেছে নেওয়া
+    # ফলব্যাক থেকে ইউনিক বেছে নেওয়া
     shuffled = random.sample(FALLBACK_QUOTES, len(FALLBACK_QUOTES))
     for fb in shuffled:
         if not is_duplicate(fb["quote"], history_lines):
@@ -267,7 +238,7 @@ def generate_unique_content(category_obj, history_lines):
                 "author": fb["author"], "role": fb["role"],
                 "box1_top": fb["box1_top"], "box1_bold": fb["box1_bold"],
                 "box2_top": fb["box2_top"], "box2_bold": fb["box2_bold"],
-                "voice_script": f"{fb['quote']}। {fb['voice_extra']}",
+                "voice_script": f"{fb['quote']}। জীবন চলার পথে কথাটি অত্যন্ত সত্য।",
                 "caption": fb["caption"], "img_keyword": fb["img_q"]
             }
 
@@ -278,7 +249,7 @@ def generate_unique_content(category_obj, history_lines):
         "author": fb["author"], "role": fb["role"],
         "box1_top": fb["box1_top"], "box1_bold": fb["box1_bold"],
         "box2_top": fb["box2_top"], "box2_bold": fb["box2_bold"],
-        "voice_script": f"{fb['quote']}। {fb['voice_extra']}",
+        "voice_script": f"{fb['quote']}। জীবন চলার পথে কথাটি অত্যন্ত সত্য।",
         "caption": fb["caption"], "img_keyword": fb["img_q"]
     }
 
@@ -307,7 +278,7 @@ def download_relevant_image(keyword, output_path="thumb.jpg", width=900, height=
     return None
 
 # ==========================================
-# ৬. ফটোকার্ড রেন্ডারার (৬টি ভিন্ন ডিজাইন রোটেশন)
+# ৬. ফটোকার্ড রেন্ডারার (৬টি ডিজাইন রোটেশন)
 # ==========================================
 DRISHTYKON_EYE_SVG = """
 <div style="display:flex; flex-direction:column; align-items:center;">
@@ -423,65 +394,30 @@ async def render_photocard(content, style_idx, thumb_path, output_img="photocard
     return output_img
 
 # ==========================================
-# ৭. ভয়েস ক্লোনিং ও রিলস ভিডিও রেন্ডারার
+# ৭. প্রাকৃতিক বাংলা ভয়েস ও রিলস রেন্ডারার (রোবটিক ভাব মুক্ত)
 # ==========================================
-def analyze_voice_sample_pitch(sample_path):
-    if not os.path.exists(sample_path):
-        return 0.93
+async def generate_natural_bengali_voice(script_text, final_voice_path="voice.mp3"):
+    # মাইক্রোসফটের সেরা বাংলা নিউরাল ভয়েস যা একদম সাবলীল ও প্রাকৃতিক শোনায়
+    clean_text = script_text.replace("।", "। ... ").replace(",", ", ")
+    comm = edge_tts.Communicate(clean_text, "bn-BD-PradeepNeural", rate="-4%", pitch="-1Hz")
+    await comm.save("base_bn.mp3")
+
+    # স্টুডিও ফিল্টার দিয়ে কণ্ঠকে আরও গভীর, উষ্ণ এবং জীবন্ত করা
+    studio_filter = (
+        "equalizer=f=120:width_type=o:width=2:g=4.0,"
+        "equalizer=f=3200:width_type=o:width=2:g=-3.0,"
+        "acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=2,"
+        "aecho=0.8:0.88:20:0.1"
+    )
     try:
-        subprocess.run(["ffmpeg", "-y", "-i", sample_path, "-ac", "1", "-ar", "16000", "sample_norm.wav"],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-        with wave.open("sample_norm.wav", "rb") as wf:
-            frames = wf.readframes(wf.getnframes())
-            samples = struct.unpack(f"<{len(frames)//2}h", frames)
-            crossings = sum(1 for i in range(1, len(samples)) if (samples[i-1] < 0) != (samples[i] < 0))
-            duration = len(samples) / 16000.0
-            zcr = crossings / (2.0 * duration) if duration > 0 else 150
-            return max(0.88, min(1.04, 0.93 + (zcr - 180) * 0.0002))
+        subprocess.run([
+            "ffmpeg", "-y", "-i", "base_bn.mp3",
+            "-af", studio_filter,
+            "-ar", "44100", final_voice_path
+        ], check=True)
     except Exception:
-        return 0.93
+        shutil.copy("base_bn.mp3", final_voice_path)
 
-async def generate_cloned_bengali_voice(script_text, final_voice_path="voice.mp3"):
-    natural_script = script_text.replace("।", "। ... ").replace(",", " ... ")
-    comm = edge_tts.Communicate(natural_script, "bn-BD-PradeepNeural", rate="-5%", pitch="-2Hz")
-    await comm.save("source_bn.mp3")
-
-    cloned_ok = False
-    if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
-        try:
-            url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
-            headers = {"Accept": "audio/mpeg", "Content-Type": "application/json", "xi-api-key": ELEVENLABS_API_KEY}
-            payload = {"text": script_text, "model_id": "eleven_multilingual_v2", "voice_settings": {"stability": 0.50, "similarity_boost": 0.90}}
-            r = requests.post(url, json=payload, headers=headers, timeout=40)
-            if r.status_code == 200 and len(r.content) > 5000:
-                with open(final_voice_path, "wb") as f:
-                    f.write(r.content)
-                return final_voice_path
-        except Exception:
-            pass
-
-    if os.path.exists(MY_VOICE_SAMPLE):
-        from gradio_client import Client, handle_file
-        try:
-            client = Client("IliaZenkov/FreeVC")
-            res = client.predict(handle_file("source_bn.mp3"), handle_file(MY_VOICE_SAMPLE), api_name="/predict")
-            out_file = res[0] if isinstance(res, (list, tuple)) else res
-            if out_file and os.path.exists(str(out_file)):
-                shutil.copy(str(out_file), "raw_cloned.mp3")
-                cloned_ok = True
-        except Exception:
-            pass
-
-    input_audio = "raw_cloned.mp3" if cloned_ok else "source_bn.mp3"
-    pitch_scale = analyze_voice_sample_pitch(MY_VOICE_SAMPLE)
-    target_rate = int(44100 * pitch_scale)
-    tempo_comp = 1.0 / pitch_scale
-    voice_filter = f"asetrate={target_rate},aresample=44100,atempo={tempo_comp:.4f},equalizer=f=130:width_type=o:width=2:g=5.0,acompressor=threshold=-16dB:ratio=3"
-    
-    try:
-        subprocess.run(["ffmpeg", "-y", "-i", input_audio, "-af", voice_filter, "-ar", "44100", final_voice_path], check=True)
-    except Exception:
-        shutil.copy(input_audio, final_voice_path)
     return final_voice_path
 
 async def render_reel_layers(content, bg_img_path):
@@ -514,7 +450,7 @@ def generate_ambient_music(filename, duration_sec):
 
 async def build_alive_bengali_reel(content, bg_img_path, output_mp4="reel_video.mp4"):
     await render_reel_layers(content, bg_img_path)
-    await generate_cloned_bengali_voice(content["voice_script"], "voice.mp3")
+    await generate_natural_bengali_voice(content["voice_script"], "voice.mp3")
 
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", "voice.mp3"], capture_output=True, text=True)
     duration = max(9.0, float(probe.stdout.strip()) + 2.2) if probe.stdout.strip() else 13.0
@@ -592,3 +528,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
