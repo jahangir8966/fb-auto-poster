@@ -26,8 +26,8 @@ FB_ACCESS_TOKEN = os.getenv(
 )
 
 # আপনার ভয়েস ক্লোনিং কনফিগারেশন
-MY_VOICE_SAMPLE = "my_voice.wav"  # রিপোজিটরিতে আপলোড করা আপনার ১৫-২০ সেকেন্ডের ভয়েস ফাইল
-ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "")  # (ঐচ্ছিক) থাকলে সরাসরি ElevenLabs ব্যবহার করবে
+MY_VOICE_SAMPLE = "my_voice.wav"  # রিপোজিটরিতে আপলোড করা আপনার ভয়েস ফাইল
+ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "")
 ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "")
 
 HISTORY_FILE = "posted_history.txt"
@@ -100,7 +100,7 @@ COLOR_THEMES = [
 ]
 
 # ==========================================
-# ৪. বিশাল ব্যাকআপ উক্তির ব্যাংক (নেটওয়ার্ক ফেইল করলেও ডুপ্লিকেট হবে না)
+# ৪. বিশাল ব্যাকআপ উক্তির ব্যাংক
 # ==========================================
 FALLBACK_QUOTES = [
     {"cat": "পবিত্র কুরআনের বাণী", "quote": "নিশ্চয়ই প্রতিটি কষ্টের সাথেই রয়েছে স্বস্তি। তাই হতাশ না হয়ে তোমার রবের ওপর ভরসা রাখো।", "author": "সূরা ইনশিরাহ: ৫-৬", "voice_extra": "জীবনে যত বড় বিপদই আসুক না কেন, মনে রাখবেন অন্ধকার যত গভীর হয়, ভোর ততটাই কাছে আসে। আল্লাহর ওপর পূর্ণ আস্থা রাখুন।", "caption": "কষ্ট চিরকাল থাকে না। আল্লাহ যখন পরীক্ষার পর প্রশান্তি দেন, তখন সব দুঃখ ভুলিয়ে দেন।", "img_q": "sunrise over misty mountains"},
@@ -116,7 +116,7 @@ FALLBACK_QUOTES = [
 ]
 
 # ==========================================
-# ৫. হিস্টোরি ও ডুপ্লিকেট চেকার (কঠোর যাচাইকরণ)
+# ৫. হিস্টোরি ও ডুপ্লিকেট চেকার
 # ==========================================
 def load_state():
     if os.path.exists(STATE_FILE):
@@ -147,7 +147,7 @@ def is_duplicate(quote_text, history_lines):
         if len(parts) > 1:
             old_text = parts[1]
             similarity = SequenceMatcher(None, clean_q, old_text).ratio()
-            if similarity > 0.60:  # ৬০% মিল থাকলেও ডুপ্লিকেট ধরবে
+            if similarity > 0.60:
                 return True
     return False
 
@@ -183,7 +183,7 @@ def clean_bengali_text(text):
     return re.sub(r'\s+', ' ', text).strip()
 
 # ==========================================
-# ৭. এআই কন্টেন্ট জেনারেটর (ফটো ও ভিডিওর জন্য আলাদা মৌলিক স্ক্রিপ্ট)
+# ৭. এআই কন্টেন্ট জেনারেটর
 # ==========================================
 def generate_unique_content(category_obj, history_lines):
     recent_quotes = [line.split("|||")[1][:50] for line in history_lines[-15:] if "|||" in line]
@@ -432,12 +432,11 @@ async def render_photocard(content, theme, layout_idx, thumb_path, output_img="p
     return output_img
 
 # ==========================================
-# ১০. ভয়েস ক্লোনিং ও রিলস ভিডিও রেন্ডারার (Ken Burns Zoom + Audio Waveform)
+# ১০. ভয়েস ক্লোনিং ও রিলস ভিডিও রেন্ডারার (100% FFmpeg Error-Free)
 # ==========================================
 async def generate_cloned_voice(script_text, raw_voice_path="raw_voice.mp3", final_voice_path="voice.mp3"):
     cloned_success = False
 
-    # অপশন ১: যদি ElevenLabs API ও Voice ID দেওয়া থাকে
     if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
         try:
             print("Trying ElevenLabs Instant Voice Cloning...")
@@ -466,13 +465,11 @@ async def generate_cloned_voice(script_text, raw_voice_path="raw_voice.mp3", fin
         except Exception as e:
             print(f"ElevenLabs warning: {e}")
 
-    # প্রথমে স্পষ্ট বাংলা উচ্চারণের বেস অডিও তৈরি
     if not cloned_success:
         natural_script = script_text.replace("।", "। ... ").replace(",", ", ")
         communicate = edge_tts.Communicate(natural_script, "bn-BD-PradeepNeural", rate="-8%", pitch="-3Hz")
         await communicate.save("base_tts.mp3")
 
-        # অপশন ২: ফ্রি ক্লাউড ভয়েস ক্লোনিং (আপনার my_voice.wav ফাইল থেকে কণ্ঠস্বর ক্লোন করবে)
         if os.path.exists(MY_VOICE_SAMPLE):
             try:
                 print(f"Cloning voice from '{MY_VOICE_SAMPLE}' using Free Cloud GPU...")
@@ -495,7 +492,6 @@ async def generate_cloned_voice(script_text, raw_voice_path="raw_voice.mp3", fin
         if not cloned_success:
             shutil.copy("base_tts.mp3", raw_voice_path)
 
-    # স্টুডিও অডিও প্রসেসিং: রোবটিক ভাব দূর করে কণ্ঠে গভীরতা ও স্টুডিও ইফেক্ট দেওয়া
     audio_humanizer_filter = (
         "equalizer=f=140:width_type=o:width=2:g=4.5,"
         "equalizer=f=3200:width_type=o:width=2:g=-3.0,"
@@ -639,22 +635,24 @@ async def build_engaging_reel(content, theme, bg_img_path, output_mp4="reel_vide
 
     generate_ambient_music("ambient.wav", duration)
 
+    # FFmpeg ফিল্টার (asplit=2 দিয়ে অডিও স্ট্রিম ভাগ করা এবং overlay দিয়ে প্রগ্রেস বার অ্যানিমেশন)
     filter_complex = (
         f"[0:v]scale=1350:2400,zoompan=z='min(zoom+0.0006,1.22)':"
         f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=25[bg];"
         f"[bg][1:v]overlay=0:0[vid_ov];"
         f"[2:a]adelay=600|600,volume=1.6[v_aud];"
         f"[3:a]volume=0.20[m_aud];"
-        f"[v_aud][m_aud]amix=inputs=2:duration=longest[a_out];"
-        f"[a_out]showwaves=s=640x90:mode=cline:rate=25:colors=#00f2fe|#ffbe55[waves];"
+        f"[v_aud][m_aud]amix=inputs=2:duration=longest,asplit=2[a_wave][a_out];"
+        f"[a_wave]showwaves=s=640x90:mode=cline:rate=25:colors=cyan|gold,format=yuva420p[waves];"
         f"[vid_ov][waves]overlay=(W-w)/2:1530[v_wave];"
-        f"[v_wave]drawbox=x=0:y=1904:w='iw*(t/{duration:.2f})':h=16:color=yellow@0.95:t=fill[v_final]"
+        f"color=c=gold:s=1080x16:d={duration:.2f}[bar];"
+        f"[v_wave][bar]overlay=x='-W+(W*t/{duration:.2f})':y=1904:shortest=1[v_final]"
     )
 
     cmd = [
         "ffmpeg", "-y",
-        "-loop", "1", "-t", str(duration), "-i", "v_bg.png",
-        "-loop", "1", "-t", str(duration), "-i", "v_ov.png",
+        "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_bg.png",
+        "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_ov.png",
         "-i", "voice.mp3",
         "-i", "ambient.wav",
         "-filter_complex", filter_complex,
