@@ -5,502 +5,677 @@ import time
 import math
 import wave
 import struct
-import base64
 import random
+import hashlib
 import asyncio
-import subprocess
-import urllib.parse
-from datetime import datetime, timedelta, timezone
 import requests
+import subprocess
+from urllib.parse import quote
+from difflib import SequenceMatcher
+from playwright.async_api import async_playwright
 import edge_tts
-from playwright.sync_api import sync_playwright
 
-# ================= ১. কনফিগারেশন =================
-FB_PAGE_ID = "1016136271582008"
-FB_ACCESS_TOKEN = "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
+# ==========================================
+# ১. কনফিগারেশন ও ক্রেডেনশিয়াল
+# ==========================================
+FB_PAGE_ID = os.getenv("FB_PAGE_ID", "1016136271582008")
+FB_ACCESS_TOKEN = os.getenv(
+    "FB_ACCESS_TOKEN",
+    "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
+)
 
 HISTORY_FILE = "posted_history.txt"
 STATE_FILE = "state_tracker.json"
 
-# ================= ২. বাংলা তারিখ তৈরি করা =================
-def get_bangla_date():
-    bd_tz = timezone(timedelta(hours=6))
-    now = datetime.now(bd_tz)
-    eng_to_bn = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
-    months = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", 
-              "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"]
-    day = str(now.day).translate(eng_to_bn)
-    month = months[now.month - 1]
-    year = str(now.year).translate(eng_to_bn)
-    return f"{day} {month}, {year}"
+# ==========================================
+# ২. বিশাল টপিক ও ক্যাটাগরি ব্যাংক (লক্ষ লক্ষ কম্বিনেশনের জন্য)
+# ==========================================
+CATEGORIES = [
+    {
+        "name": "পবিত্র কুরআনের বাণী",
+        "prompt_hint": "পবিত্র কুরআনের যেকোনো একটি কম প্রচলিত কিন্তু হৃদয়ছোঁয়া আয়াতের সরল বাংলা অনুবাদ (সূরার নাম ও আয়াত নম্বরসহ)",
+        "sub_topics": ["রিজিক ও ভরসা", "ক্ষমা ও দয়া", "কষ্টের পর স্বস্তি", "সৎকর্ম", "পিতামাতার সেবা", "ন্যায়বিচার", "কৃতজ্ঞতা", "পরকাল", "বান্দার ডাকে সাড়া", "অহংকার বর্জন", "সত্যবাদিতা", "মানসিক প্রশান্তি"],
+        "img_keywords": ["islamic mosque architecture sunset", "open quran glowing light", "peaceful desert night stars", "golden lantern islamic art", "nature mountain river peace"]
+    },
+    {
+        "name": "সহীহ হাদিসের শিক্ষা",
+        "prompt_hint": "রাসূলুল্লাহ (সা.)-এর একটি সহীহ হাদিসের সরল বাংলা মূলভাব (গ্রন্থের নামসহ, যেমন বুখারী, মুসলিম, তিরমিযী)",
+        "sub_topics": ["উত্তম চরিত্র", "মুচকি হাসির সাদাকাহ", "রাগ নিয়ন্ত্রণ", "প্রতিবেশীর হক", "স্বামী-স্ত্রীর ভালোবাসা", "অন্যকে সাহায্য করা", "কথা ও কাজের মিল", "অপচয় রোধ", "হালাল উপার্জন", "রোগীর সেবা"],
+        "img_keywords": ["madinah green dome aesthetic", "dates and arabic coffee", "peaceful olive tree sunlight", "islamic geometric art colorful", "calm ocean waves sunset"]
+    },
+    {
+        "name": "নবী-রাসুল ও সাহাবীদের উক্তি",
+        "prompt_hint": "হযরত মুহাম্মদ (সা.), হযরত আলী (রা.), হযরত উমর (রা.), হযরত আবু বকর (রা.), হযরত উসমান (রা.) বা অন্য কোনো নবী ও সাহাবীর একটি অমূল্য বাণী",
+        "sub_topics": ["প্রজ্ঞা ও জ্ঞান", "সাহস ও সত্য", "বন্ধুত্ব ও বিশ্বাস", "সময়ের মূল্য", "দুনিয়ার মোহ", "ন্যায়পরায়ণতা", "নীরবতার শক্তি", "বিপদে ধৈর্য", "আত্মসমালোচনা"],
+        "img_keywords": ["ancient sword and shield aesthetic", "desert caravan sunset", "old vintage book and candle", "horse running in desert", "starry sky over mountains"]
+    },
+    {
+        "name": "ইসলামিক মনীষীদের বাণী",
+        "prompt_hint": "ইমাম গাজ্জালী, জালালউদ্দিন রুমি, শেখ সাদী, ইবনে তাইমিয়া, ইবনে খালদুন, ইমাম শাফিয়ী বা হাসান বসরী (রহ.)-এর একটি গভীর জীবনমুখী উক্তি",
+        "sub_topics": ["আত্মার পরিশুদ্ধি", "ভালোবাসা ও স্রষ্টা", "জ্ঞানের অন্বেষণ", "মানুষের চেনা", "অকৃতজ্ঞতা", "অন্তরের আলো", "দুঃখ থেকে শিক্ষা", "বিনয়"],
+        "img_keywords": ["vintage library books warm light", "autumn forest path sunlight", "cup of tea by rainy window", "ancient arch doorway garden", "birds flying over lake sunset"]
+    },
+    {
+        "name": "বিশ্ববিখ্যাত মনীষীদের উক্তি",
+        "prompt_hint": "সক্রেটিস, অ্যারিস্টটল, আলবার্ট আইনস্টাইন, আব্রাহাম লিংকন, এপিজে আব্দুল কালাম, নেলসন ম্যান্ডেলা, কাজী নজরুল ইসলাম, রবীন্দ্রনাথ ঠাকুর, হুমায়ূন আহমেদ বা লালন সাঁই-এর একটি বিখ্যাত উক্তি",
+        "sub_topics": ["স্বপ্ন ও সাফল্য", "পরিশ্রম ও অধ্যবসায়", "শিক্ষা ও মনুষ্যত্ব", "ব্যর্থতা থেকে ঘুরে দাঁড়ানো", "সময়ের সঠিক ব্যবহার", "সততা", "বই ও জ্ঞান", "জীবন দর্শন"],
+        "img_keywords": ["glowing lightbulb creative art", "mountain peak climber sunrise", "vintage compass on map", "stack of colorful books", "lone tree in green field"]
+    },
+    {
+        "name": "সমসাময়িক ও ঐতিহাসিক নেতাদের উক্তি",
+        "prompt_hint": "মাহাথির মোহাম্মদ, রিসেপ তাইয়েপ এরদোয়ান, শেরে বাংলা এ কে ফজলুল হক, মওলানা ভাসানী, লি কুয়ান ইউ, উইনস্টন চার্চিল বা সমসাময়িক বিশ্ব ও দেশীয় প্রখ্যাত রাজনৈতিক ব্যক্তিত্বদের দেশপ্রেম, নেতৃত্ব ও জীবনবোধ নিয়ে একটি ইতিবাচক উক্তি",
+        "sub_topics": ["নেতৃত্ব ও সাহস", "দেশপ্রেম ও দায়িত্ব", "জনগণের অধিকার", "সংকট মোকাবেলা", "ভবিষ্যৎ নির্মাণ", "একতা ও শৃঙ্খলা", "আত্মমর্যাদা"],
+        "img_keywords": ["podium microphone dramatic light", "chess king piece strategy", "modern city skyline sunrise", "bridge over wide river", "eagle soaring in blue sky"]
+    },
+    {
+        "name": "পারিবারিক ও সম্পর্কের বন্ধন",
+        "prompt_hint": "স্বামী-স্ত্রীর ভালোবাসা, বাবা-মায়ের ত্যাগ অথবা ভাই-বোনের সম্পর্ক নিয়ে হৃদয়স্পর্শী একটি বাস্তবমুখী কথা বা মনীষীর বাণী",
+        "sub_topics": ["স্ত্রীর প্রতি সম্মান", "স্বামীর নীরব পরিশ্রম", "মায়ের দোয়া", "বাবার ছায়া", "সংসারের সুখ", "ক্ষমা ও সমঝোতা"],
+        "img_keywords": ["two cups of coffee warm light", " cozy home window sunset", "flowers in glass vase sunlight", "walking path in blooming garden", "raindrops on green leaf"]
+    }
+]
 
-# ================= ৩. স্টেট ট্র্যাকার (ফটোকার্ড ও রিলস ভিডিও রোটেশন) =================
-def get_next_state(total_categories):
-    state = {"post_count": 0, "cat_index": 0, "design_index": 0}
+# ==========================================
+# ৩. ১২টি কালারফুল থিম (কোনোটিই একরকম কালচে নয়)
+# ==========================================
+COLOR_THEMES = [
+    {"name": "Royal Sapphire", "bg": "linear-gradient(135deg, #0f2027, #203a43, #2c5364)", "card": "rgba(255,255,255,0.12)", "accent": "#00d2ff", "badge_bg": "#00d2ff", "badge_txt": "#001f2b", "text": "#ffffff"},
+    {"name": "Crimson Sunset", "bg": "linear-gradient(135deg, #4b1248, #f0c27b)", "card": "rgba(30, 10, 30, 0.78)", "accent": "#ffbe55", "badge_bg": "#ffbe55", "badge_txt": "#2b0929", "text": "#ffffff"},
+    {"name": "Emerald Majesty", "bg": "linear-gradient(135deg, #093028, #237a57)", "card": "rgba(10, 35, 28, 0.80)", "accent": "#5efce8", "badge_bg": "#5efce8", "badge_txt": "#05261e", "text": "#ffffff"},
+    {"name": "Vibrant Purple", "bg": "linear-gradient(135deg, #240b36, #c31432)", "card": "rgba(25, 8, 38, 0.82)", "accent": "#ff758c", "badge_bg": "#ff758c", "badge_txt": "#240b36", "text": "#ffffff"},
+    {"name": "Golden Amber", "bg": "linear-gradient(135deg, #3e1e04, #8e4a0c, #d48817)", "card": "rgba(35, 18, 5, 0.82)", "accent": "#ffe066", "badge_bg": "#ffe066", "badge_txt": "#331800", "text": "#ffffff"},
+    {"name": "Ocean Breeze", "bg": "linear-gradient(135deg, #1a2980, #26d0ce)", "card": "rgba(15, 25, 75, 0.80)", "accent": "#7ef9ff", "badge_bg": "#7ef9ff", "badge_txt": "#0d1645", "text": "#ffffff"},
+    {"name": "Rose Velvet", "bg": "linear-gradient(135deg, #3a1c71, #d76d77, #ffaf7b)", "card": "rgba(38, 18, 72, 0.82)", "accent": "#ffccd5", "badge_bg": "#ffccd5", "badge_txt": "#2c1259", "text": "#ffffff"},
+    {"name": "Forest Gold", "bg": "linear-gradient(135deg, #134e5e, #71b280)", "card": "rgba(12, 45, 55, 0.82)", "accent": "#b8f2e6", "badge_bg": "#b8f2e6", "badge_txt": "#0b2d36", "text": "#ffffff"},
+    {"name": "Midnight Magenta", "bg": "linear-gradient(135deg, #1f1c2c, #928dab)", "card": "rgba(25, 22, 40, 0.85)", "accent": "#ffb3c6", "badge_bg": "#ffb3c6", "badge_txt": "#1f1c2c", "text": "#ffffff"},
+    {"name": "Ruby Glow", "bg": "linear-gradient(135deg, #400010, #800020, #b81d13)", "card": "rgba(40, 5, 12, 0.82)", "accent": "#ff9e80", "badge_bg": "#ff9e80", "badge_txt": "#38000a", "text": "#ffffff"},
+    {"name": "Teal Lagoon", "bg": "linear-gradient(135deg, #003973, #e5e5be)", "card": "rgba(5, 38, 75, 0.82)", "accent": "#ffd166", "badge_bg": "#ffd166", "badge_txt": "#002244", "text": "#ffffff"},
+    {"name": "Warm Terracotta", "bg": "linear-gradient(135deg, #3c1053, #ad5389)", "card": "rgba(40, 12, 55, 0.82)", "accent": "#ffdf6b", "badge_bg": "#ffdf6b", "badge_txt": "#2d0b40", "text": "#ffffff"}
+]
+
+# ==========================================
+# ৪. বিশাল ব্যাকআপ উক্তির ব্যাংক (যেন নেটওয়ার্ক ফেইল করলেও ডুপ্লিকেট না হয়)
+# ==========================================
+FALLBACK_QUOTES = [
+    {"cat": "পবিত্র কুরআনের বাণী", "quote": "নিশ্চয়ই প্রতিটি কষ্টের সাথেই রয়েছে স্বস্তি। তাই হতাশ না হয়ে তোমার রবের ওপর ভরসা রাখো।", "author": "সূরা ইনশিরাহ: ৫-৬", "voice_extra": "জীবনে যত বড় বিপদই আসুক না কেন, মনে রাখবেন অন্ধকার যত গভীর হয়, ভোর ততটাই কাছে আসে। আল্লাহর ওপর পূর্ণ আস্থা রাখুন।", "caption": "কষ্ট চিরকাল থাকে না। আল্লাহ যখন পরীক্ষার পর প্রশান্তি দেন, তখন সব দুঃখ ভুলিয়ে দেন।", "img_q": "sunrise over misty mountains"},
+    {"cat": "সহীহ হাদিসের শিক্ষা", "quote": "তোমাদের মধ্যে সেই ব্যক্তিই সর্বোত্তম, যে তার পরিবারের কাছে উত্তম এবং যার চরিত্র সবচেয়ে সুন্দর।", "author": "সুনানে তিরমিযী: ৩৮৯৫", "voice_extra": "বাইরের মানুষের কাছে ভালো সাজা সহজ, কিন্তু নিজের ঘরের মানুষের সাথে নরম ও সুন্দর আচরণ করাই প্রকৃত মুমিনের পরিচয়।", "caption": "ঘরের মানুষের সাথে আপনার ব্যবহারই বলে দেয় মানুষ হিসেবে আপনি কেমন। পরিবারের সবার সাথে সুন্দর আচরণ করুন।", "img_q": "warm home lantern light"},
+    {"cat": "নবী-রাসুল ও সাহাবীদের উক্তি", "quote": "যখন দেখবে কেউ তোমার ভুলগুলো গোপনে ধরিয়ে দিচ্ছে, জানবে সে তোমাকে সত্যিকার অর্থেই ভালোবাসে।", "author": "হযরত উমর ইবনুল খাত্তাব (রা.)", "voice_extra": "যে মানুষটি সবার সামনে আপনাকে ছোট না করে আড়ালে আপনার সংশোধন চায়, তাকে কখনো হারাবেন না। এমন বন্ধু পরম সৌভাগ্যের।", "caption": "প্রকৃত শুভাকাঙ্ক্ষী কখনো সবার সামনে অপমান করে না, নীরবে সঠিক পথ দেখায়।", "img_q": "two friends walking sunset"},
+    {"cat": "ইসলামিক মনীষীদের বাণী", "quote": "গতকাল আমি চতুর ছিলাম, তাই পৃথিবীটাকে বদলে দিতে চেয়েছিলাম। আজ আমি জ্ঞানী, তাই নিজেকে বদলাতে শুরু করেছি।", "author": "মাওলানা জালালউদ্দিন রুমি (রহ.)", "voice_extra": "অন্যের দোষ খুঁজে সময় নষ্ট না করে মানুষ যখন নিজের ভেতরের মানুষটাকে সুন্দর করতে শেখে, তখন পুরো পৃথিবীটাই তার কাছে সুন্দর হয়ে ওঠে।", "caption": "পরিবর্তন সবসময় নিজের ভেতর থেকেই শুরু করতে হয়। নিজেকে গড়ুন, চারপাশ আপনাআপনি বদলে যাবে।", "img_q": "old books and candle light"},
+    {"cat": "বিশ্ববিখ্যাত মনীষীদের উক্তি", "quote": "ঘুমিয়ে ঘুমিয়ে যা দেখো তা স্বপ্ন নয়, স্বপ্ন হলো সেটাই যা তোমাকে ঘুমাতে দেয় না এবং লক্ষ্যের দিকে ছুটিয়ে নিয়ে যায়।", "author": "এ পি জে আবুল কালাম", "voice_extra": "বড় কিছু অর্জন করতে হলে শুধু ইচ্ছা থাকলেই চলে না, প্রতিদিন একটু একটু করে নিজের লক্ষ্যের জন্য ঘাম ঝরাতে হয়।", "caption": "আপনার লক্ষ্য যদি স্পষ্ট হয়, তবে শত বাধা পেরিয়েও একদিন আপনি ঠিকই সফল হবেন।", "img_q": "climbing mountain peak sunrise"},
+    {"cat": "সমসাময়িক ও ঐতিহাসিক নেতাদের উক্তি", "quote": "যে জাতি নিজের ইতিহাস ও সংস্কৃতিকে সম্মান করতে জানে না, তারা কখনোই মাথা উঁচু করে দাঁড়াতে পারে না।", "author": "মাহাথির মোহাম্মদ", "voice_extra": "একটি দেশ বা সমাজের আসল শক্তি তার তরুণ প্রজন্মের সততা, শিক্ষা এবং আত্মমর্যাদাবোধের ওপর নির্ভর করে।", "caption": "আত্মমর্যাদা ও সততা ছাড়া কোনো ব্যক্তি বা জাতি কখনো দীর্ঘস্থায়ী উন্নতি করতে পারে না।", "img_q": "modern architecture skyline sunset"},
+    {"cat": "নবী-রাসুল ও সাহাবীদের উক্তি", "quote": "রাগের মাথায় কোনো সিদ্ধান্ত নিও না, আর অতিরিক্ত খুশির সময় কাউকে কোনো বড় প্রতিশ্রুতি দিও না।", "author": "হযরত আলী (রা.)", "voice_extra": "মানুষের আবেগ যখন চরমে থাকে, তখন বিবেক ঠিকমতো কাজ করে না। তাই যেকোনো বড় কথা বা কাজের আগে মনকে শান্ত করা জরুরি।", "caption": "শান্ত মাথায় নেওয়া একটি ছোট সিদ্ধান্তও আবেগের বশে নেওয়া হাজারটি সিদ্ধান্তের চেয়ে উত্তম।", "img_q": "calm lake reflection mountain"},
+    {"cat": "ইসলামিক মনীষীদের বাণী", "quote": "অকৃতজ্ঞ মানুষের সাথে তর্ক করার চেয়ে নীরব থাকা শ্রেয়, কারণ যে আলো চেনে না তাকে সূর্য দেখিয়ে লাভ নেই।", "author": "শেখ সাদী (রহ.)", "voice_extra": "জীবনে সবাইকে সব কথা বোঝাতে যাবেন না। কিছু মানুষের কাছে তর্কে জেতার চেয়ে নিজের মানসিক শান্তি বাঁচিয়ে রাখা অনেক বেশি জরুরি।", "caption": "নিজের মানসিক শান্তির চেয়ে মূল্যবান আর কিছুই নেই। অহেতুক তর্ক এড়িয়ে চলুন।", "img_q": "peaceful forest path sunlight"}
+]
+
+# ==========================================
+# ৫. হিস্টোরি ও ডুপ্লিকেট চেকার (কঠোর যাচাইকরণ)
+# ==========================================
+def load_state():
     if os.path.exists(STATE_FILE):
         try:
             with open(STATE_FILE, "r", encoding="utf-8") as f:
-                state = json.load(f)
-        except:
+                return json.load(f)
+        except Exception:
             pass
-            
-    state["post_count"] = state.get("post_count", 0) + 1
-    state["cat_index"] = (state.get("cat_index", 0) + 1) % total_categories
-    state["design_index"] = (state.get("design_index", 0) % 10) + 1
-    
-    try:
-        with open(STATE_FILE, "w", encoding="utf-8") as f:
-            json.dump(state, f)
-    except:
-        pass
-        
-    # জোড় সংখ্যায় ফটোকার্ড (Photo) এবং বিজোড় সংখ্যায় রিলস ভিডিও (Reels Video) যাবে
-    is_video_reel = (state["post_count"] % 2 == 1)
-    return state["cat_index"], state["design_index"], is_video_reel
+    return {"post_type": "photo", "cat_index": 0, "theme_index": 0, "layout_index": 0}
 
-# ================= ৪. ৮টি হৃদয়ছোঁয়া ও ভাইরাল বাণীর ক্যাটাগরি =================
-QUOTE_CATEGORIES = [
-    (
-        "আল-কুরআনের বাণী",
-        "পবিত্র কুরআনের অত্যন্ত হৃদয়ছোঁয়া ও জীবনমুখী একটি আয়াতের বিশুদ্ধ বাংলা অর্থ (সূরার নাম ও আয়াত নম্বরসহ) এবং ক্যাপশনে তার সহজ ও মর্মস্পর্শী শিক্ষা।",
-        "Peaceful mosque silhouette sunset sky islamic aesthetic nature"
-    ),
-    (
-        "হাদিসের আলো",
-        "রাসূলুল্লাহ (সা.)-এর একটি বিখ্যাত ও সহীহ হাদিসের বাংলা অনুবাদ (গ্রন্থের নামসহ, যেমন: সহীহ বুখারী বা মুসলিম) যা মানুষের আখলাক, ধৈর্য বা ইবাদতকে সুন্দর করে।",
-        "Madinah aesthetic lantern warm light peaceful night"
-    ),
-    (
-        "স্বামী-স্ত্রীর সম্পর্ক",
-        "স্বামী-স্ত্রীর ভালোবাসা, একে অপরের প্রতি সম্মান, ক্ষমা, ধৈর্য ও সুখী দাম্পত্য জীবন নিয়ে অত্যন্ত আবেগপূর্ণ ও বাস্তবসম্মত একটি বাণী বা নসিহত।",
-        "Romantic peaceful sunset couple silhouette nature warm sky"
-    ),
-    (
-        "বাবা-মায়ের প্রতি কর্তব্য",
-        "মা-বাবার নিঃস্বার্থ ত্যাগ, বৃদ্ধ বয়সে তাঁদের প্রতি সন্তানের দায়িত্ব এবং মা-বাবার দোয়ার বরকত নিয়ে চোখে পানি আসার মতো একটি মর্মস্পর্শী বাণী।",
-        "Old hands holding young hands warm sunset emotional aesthetic"
-    ),
-    (
-        "মনীষীদের অমর বাণী",
-        "বিশ্ববিখ্যাত মনীষী বা দার্শনিকদের (যেমন: শেখ সাদী, জালালউদ্দিন রুমি, এপিজে আব্দুল কালাম, আব্রাহাম লিংকন, নেলসন ম্যান্ডেলা) জীবন বদলে দেওয়া একটি বিখ্যাত উক্তি (মনীষীর নামসহ)।",
-        "Vintage library books candle light dark aesthetic moody"
-    ),
-    (
-        "ইসলামিক মনীষীদের উক্তি",
-        "খোলাফায়ে রাশেদীন বা বিখ্যাত ইসলামিক মনীষীদের (যেমন: হযরত উমর রা., হযরত আলী রা., ইমাম শাফিয়ী র., ইমাম গাজ্জালী র., ইবনুল কায়্যিম র.) একটি প্রজ্ঞাপূর্ণ বাণী।",
-        "Desert stars night sky peaceful islamic architecture"
-    ),
-    (
-        "তাওয়াক্কুল ও মানসিক শান্তি",
-        "বিপদ-আপদে ভেঙে না পড়ে মহান আল্লাহর ওপর ভরসা (তাওয়াক্কুল), সবর এবং মানসিক প্রশান্তি নিয়ে মন ভালো করে দেওয়া একটি অনুপ্রেরণামূলক বাণী।",
-        "Misty mountain morning sunlight rays through trees peaceful nature"
-    ),
-    (
-        "জীবনবোধ ও মনুষ্যত্ব",
-        "মানুষের চরিত্র, অহংকার বর্জন, পরোপকার, সততা ও প্রকৃত সুখের সংজ্ঞা নিয়ে একটি গভীর জীবনমুখী বাণী।",
-        "Raindrops on window warm blurred lights cozy emotional background"
-    )
-]
+def save_state(state):
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
 
-# ================= ৫. বাণী ডুপ্লিকেট রোধক মেমোরি =================
-def is_duplicate_quote(quote_text):
+def load_history():
     if not os.path.exists(HISTORY_FILE):
-        return False
-    try:
-        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-            past = [line.strip() for line in f if line.strip()]
-        short_key = quote_text[:35].strip()
-        return any(short_key in p for p in past)
-    except:
-        return False
+        return []
+    with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+        return [line.strip() for line in f if line.strip()]
 
-def save_quote_history(quote_text):
-    try:
-        with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-            f.write(quote_text[:60].replace("\n", " ") + "\n")
-    except:
-        pass
+def is_duplicate(quote_text, history_lines):
+    clean_q = re.sub(r'\s+', ' ', quote_text).strip()
+    q_hash = hashlib.md5(clean_q.encode('utf-8')).hexdigest()
+    for item in history_lines:
+        if q_hash in item:
+            return True
+        parts = item.split("|||")
+        if len(parts) > 1:
+            old_text = parts[1]
+            similarity = SequenceMatcher(None, clean_q, old_text).ratio()
+            if similarity > 0.60:  # ৬০% মিল থাকলেও ডুপ্লিকেট ধরবে
+                return True
+    return False
 
-# ================= ৬. নান্দনিক ব্যাকগ্রাউন্ড ইমেজ ইঞ্জিন =================
-def validate_and_convert_image(content_bytes):
-    if not content_bytes or len(content_bytes) < 8000:
-        return None
-    if content_bytes[:3] == b'\xff\xd8\xff':
-        return f"data:image/jpeg;base64,{base64.b64encode(content_bytes).decode('utf-8')}"
-    if content_bytes[:8] == b'\x89PNG\r\n\x1a\n':
-        return f"data:image/png;base64,{base64.b64encode(content_bytes).decode('utf-8')}"
-    if content_bytes[:4] == b'RIFF' and content_bytes[8:12] == b'WEBP':
-        return f"data:image/webp;base64,{base64.b64encode(content_bytes).decode('utf-8')}"
-    return None
+def save_to_history(quote_text):
+    clean_q = re.sub(r'\s+', ' ', quote_text).strip()
+    q_hash = hashlib.md5(clean_q.encode('utf-8')).hexdigest()
+    with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+        f.write(f"{q_hash}|||{clean_q}\n")
 
-def fetch_aesthetic_background_b64(img_prompt):
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-    # ১. AI Aesthetic Wallpaper Generator
-    try:
-        clean_p = urllib.parse.quote(f"{img_prompt}, cinematic lighting, ultra hd, peaceful, no text, no watermark")
-        url = f"https://image.pollinations.ai/prompt/{clean_p}?width=1080&height=1080&nologo=true&seed={random.randint(1,999999)}"
-        r = requests.get(url, headers=headers, timeout=20)
-        if r.status_code == 200:
-            b64 = validate_and_convert_image(r.content)
-            if b64:
-                return b64
-    except:
-        pass
-
-    # ২. Bing Aesthetic Photo Search Fallback
-    try:
-        b_url = f"https://www.bing.com/images/search?q={urllib.parse.quote(img_prompt)}&qft=+filterui:photo-photo"
-        resp = requests.get(b_url, headers=headers, timeout=10)
-        if resp.status_code == 200:
-            matches = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', resp.text)
-            for m in matches[:5]:
-                try:
-                    ri = requests.get(m, headers=headers, timeout=8)
-                    b64 = validate_and_convert_image(ri.content)
-                    if b64:
-                        return b64
-                except:
-                    continue
-    except:
-        pass
-    return None
-
-# ================= ৭. এআই বাণী ও ক্যাপশন জেনারেটর =================
-def generate_quote_post():
-    cat_idx, design_idx, is_video_reel = get_next_state(len(QUOTE_CATEGORIES))
-    cat_title, cat_instruction, default_bg_prompt = QUOTE_CATEGORIES[cat_idx]
+# ==========================================
+# ৬. টেক্সট ক্লিনার ও এলগরিদম গার্ড
+# ==========================================
+def clean_bengali_text(text):
+    if not text:
+        return ""
+    # নিষিদ্ধ শব্দ ও চিহ্ন পরিষ্কার করা
+    text = text.replace("—", " - ").replace("–", " - ")
+    banned_words = ["নিঃসন্দেহে", "একথা অনস্বীকার্য", "বরং", "ফলশ্রুতিতে", "পরিশেষে বলা যায়"]
+    for w in banned_words:
+        text = text.replace(w, "")
+    text = re.sub(r'এটা কি শুধুই.*?নাকি.*?\?', '', text)
     
-    prompt = f"""
-    তুমি "দৃষ্টিকোণ" ফেসবুক পেজের লেখক। তোমার কাজ হলো মানুষের হৃদয় ছুঁয়ে যাওয়ার মতো বিশুদ্ধ, প্রামাণ্য ও প্রভাবশালী বাণী এবং তার সাথে একটি সংক্ষিপ্ত জীবনঘনিষ্ঠ ক্যাপশন তৈরি করা।
+    # শুধুমাত্র চরম সংবেদনশীল শব্দে "/" বসানো
+    sensitive_map = {
+        "হত্যা": "হ/ত্যা",
+        "খুন": "খু/ন",
+        "আত্মহত্যা": "আত্মহ/ত্যা",
+        "ধর্ষণ": "ধ/র্ষণ",
+        "রক্তপাত": "রক্ত/পাত",
+        "সন্ত্রাস": "স/ন্ত্রাস",
+        "যুদ্ধ": "যু/দ্ধ"
+    }
+    for word, safe_word in sensitive_map.items():
+        text = text.replace(word, safe_word)
+    return re.sub(r'\s+', ' ', text).strip()
 
-    আজকের নির্ধারিত বিষয়: {cat_title}
-    নির্দেশনা: {cat_instruction}
+# ==========================================
+# ৭. এআই কন্টেন্ট জেনারেটর (ফটো ও ভিডিওর জন্য আলাদা মৌলিক স্ক্রিপ্ট)
+# ==========================================
+def generate_unique_content(category_obj, history_lines):
+    recent_quotes = [line.split("|||")[1][:50] for line in history_lines[-15:] if "|||" in line]
+    avoid_str = " | ".join(recent_quotes) if recent_quotes else "ধৈর্য ধরো কারণ মহান আল্লাহ"
 
-    কঠোর নিয়মাবলি:
-    ১. বাণীটি (QUOTE) অবশ্যই প্রামাণ্য, নির্ভুল এবং ২৪ থেকে ৩৮ শব্দের মধ্যে হতে হবে, যাতে ফটোকার্ডে ও রিলস ভিডিওতে বড় ও স্পষ্ট ফন্টে খুব সুন্দরভাবে পড়া যায়।
-    ২. SOURCE অংশে বাণীটি কার (যেমন: — আল-কুরআন (সূরা বাকারা: ১৫৩) / — সহীহ বুখারী / — হযরত আলী (রা.) / — শেখ সাদী / — দৃষ্টিকোণ জীবনবোধ) তা সুনির্দিষ্টভাবে উল্লেখ করবে।
-    ৩. CAPTION অংশে ওই বাণীটির আলোকে ২টি ছোট অনুচ্ছেদে (৫০-৮০ শব্দে) একদম মানুষের মুখের সহজ-সরল, দরদী ও হৃদয়ছোঁয়া ভাষায় একটি ফেসবুক স্ট্যাটাস লিখবে। কোনো জটিল বা যান্ত্রিক শব্দ ব্যবহার করবে না। শেষে পাঠকদের একটি সুন্দর প্রশ্ন বা দোয়ার আহ্বান জানাবে।
+    for attempt in range(6):
+        sub_topic = random.choice(category_obj["sub_topics"])
+        seed = random.randint(100000, 999999)
+        
+        prompt = f"""তুমি 'দৃষ্টিকোণ' পেজের প্রধান লেখক।
+ক্যাটাগরি: {category_obj['name']} ({category_obj['prompt_hint']})
+নির্দিষ্ট বিষয়: {sub_topic} (Random Seed: {seed})
 
-    আউটপুট হুবহু নিচের ৪টি অংশে দেবে:
-    KICKER: [{cat_title}]
-    QUOTE: [মূল বাণী বা আয়াত/হাদিসের বাংলা অনুবাদ - কোটেশন চিহ্ন ছাড়া]
-    SOURCE: [বাণীর উৎস বা মনীষীর নাম]
-    CAPTION: [ফেসবুক পোস্টের মূল ক্যাপশন]
-    """
-    
-    raw_text = ""
-    for ai_m in ["openai", "openai-large", "deepseek", "mistral"]:
+নিয়মাবলি:
+১. পৃথিবীতে লক্ষ লক্ষ বাণী আছে, তাই একদম নতুন, আনকমন ও হৃদয়ছোঁয়া একটি বাণী বা আয়াত/হাদিস নির্বাচন করো।
+২. সাবধান: "{avoid_str}" কিংবা "ধৈর্য ধরো, কারণ মহান আল্লাহ সবচেয়ে সুন্দর..." এই পুরনো উক্তিগুলো ভুলেও দেওয়া যাবে না।
+৩. একদম সহজ, মানুষের মুখের স্বাভাবিক বাংলায় লিখবে। 'বরং', 'নিঃসন্দেহে', লম্বা ড্যাশ ব্যবহার নিষিদ্ধ।
+৪. ভিডিওর ভয়েসওভারের জন্য উক্তির বাইরেও ২ লাইনের একটি চমৎকার বাস্তবমুখী ব্যাখ্যা বা গল্পের মতো ভূমিকা ও উপসংহার (`voice_script`) তৈরি করো, যাতে ভিডিওটি ফটোকার্ডের চেয়ে আলাদা ও আকর্ষণীয় হয়।
+
+শুধুমাত্র নিচের JSON ফরম্যাটে উত্তর দাও:
+{{
+  "quote": "মূল উক্তি বা বাণী (২৫ থেকে ৪৫ শব্দের মধ্যে)",
+  "author": "বক্তার নাম বা সূরা/হাদিস সূত্র",
+  "voice_script": "ভিডিওর জন্য বিশেষ কথ্য স্ক্রিপ্ট: প্রথমে ১ লাইনের একটি আকর্ষণীয় ভূমিকা, এরপর মূল বাণীটি, এবং শেষে ১ লাইনের একটি হৃদয়ছোঁয়া শিক্ষা",
+  "caption": "ফেসবুক পোস্টের ক্যাপশনের জন্য ৩-৪ লাইনের সহজ ও প্রাসঙ্গিক কথা",
+  "image_english_keyword": "3-4 words English visual description matching the quote mood (no human faces, e.g. golden lantern on wooden table sunset)"
+}}"""
+
         try:
-            resp = requests.post(
-                "https://text.pollinations.ai/openai",
-                headers={"Content-Type": "application/json"},
-                json={
-                    "model": ai_m,
-                    "messages": [
-                        {"role": "system", "content": "তুমি একজন প্রজ্ঞাবান বাংলা লেখক। বিশুদ্ধ ও হৃদয়গ্রাহী বাংলায় কুরআন, হাদিস, মনীষীদের বাণী ও পারিবারিক মূল্যবোধ নিয়ে লেখো।"},
-                        {"role": "user", "content": prompt}
-                    ],
-                    "temperature": 0.85,
-                    "seed": random.randint(1, 999999)
-                },
-                timeout=40
-            )
+            url = f"https://text.pollinations.ai/{quote(prompt)}?model=openai&seed={seed}&json=true"
+            resp = requests.get(url, timeout=30)
             if resp.status_code == 200:
-                txt = resp.json()["choices"][0]["message"]["content"]
-                if txt and "QUOTE:" in txt:
-                    raw_text = txt.strip()
-                    break
-        except:
+                raw = resp.text.strip()
+                json_match = re.search(r'\{.*\}', raw, re.DOTALL)
+                if json_match:
+                    data = json.loads(json_match.group(0))
+                    q_text = clean_bengali_text(data.get("quote", ""))
+                    if len(q_text) > 15 and not is_duplicate(q_text, history_lines):
+                        return {
+                            "category": category_obj["name"],
+                            "quote": q_text,
+                            "author": clean_bengali_text(data.get("author", category_obj["name"])),
+                            "voice_script": clean_bengali_text(data.get("voice_script", f"{q_text}। কথাটি বলেছেন {data.get('author', '')}।")),
+                            "caption": clean_bengali_text(data.get("caption", q_text)),
+                            "img_keyword": data.get("image_english_keyword", random.choice(category_obj["img_keywords"]))
+                        }
+        except Exception as e:
+            print(f"AI Attempt {attempt+1} error: {e}")
             time.sleep(2)
 
-    kicker = cat_title
-    quote_text = "ধৈর্য ধরো, কারণ মহান আল্লাহ ধৈর্যশীলদের সাথেই আছেন। সময়ের ব্যবধানে তোমার প্রতিটি নীরব প্রার্থনার শ্রেষ্ঠ প্রতিদান তিনি তোমাকে দেবেন।"
-    source_text = "— ইসলামিক রিমাইন্ডার"
-    caption_text = "জীবনের পথে চলতে গিয়ে অনেক সময় আমাদের মনে হয় চারপাশের সব দরজা হয়তো বন্ধ হয়ে গেছে। কিন্তু মুমিনের জন্য আল্লাহর রহমতের দরজা কখনোই বন্ধ হয় না।\n\nআপনার জীবনের কঠিন সময়গুলোতে কীভাবে ধৈর্য ধারণ করেন? কমেন্টে আপনার অনুভূতি শেয়ার করুন।"
-
-    try:
-        if "QUOTE:" in raw_text and "CAPTION:" in raw_text:
-            if "KICKER:" in raw_text:
-                kicker = raw_text.split("KICKER:")[1].split("QUOTE:")[0].strip().replace("*", "").replace('"', '')
-            quote_text = raw_text.split("QUOTE:")[1].split("SOURCE:")[0].strip().replace("*", "").strip('"\'“”')
-            source_text = raw_text.split("SOURCE:")[1].split("CAPTION:")[0].strip().replace("*", "").replace('"', '')
-            if not source_text.startswith("—") and not source_text.startswith("-"):
-                source_text = f"— {source_text}"
-            caption_text = raw_text.split("CAPTION:")[1].strip().replace("*", "")
-    except Exception as e:
-        print(f"Parse warning: {e}")
-
-    save_quote_history(quote_text)
-    full_fb_caption = f"❝ {quote_text} ❞\n{source_text}\n\n{caption_text}"
-    return is_video_reel, design_idx, kicker, quote_text, source_text, full_fb_caption, default_bg_prompt
-
-# ================= ৮. ফটোকার্ড ও রিলস (১০৮০x১৯২০) ইমেজ রেন্ডারার =================
-def render_visual_card(design_idx, kicker, quote_text, source_text, bg_prompt, is_reel_size=False):
-    bn_date = get_bangla_date()
-    bg_b64 = fetch_aesthetic_background_b64(bg_prompt)
+    # এআই ফেইল করলে র‍্যান্ডম আন-ইউজড ব্যাকআপ থেকে নেওয়া হবে
+    shuffled_fallbacks = random.sample(FALLBACK_QUOTES, len(FALLBACK_QUOTES))
+    for fb in shuffled_fallbacks:
+        if not is_duplicate(fb["quote"], history_lines):
+            return {
+                "category": fb["cat"],
+                "quote": fb["quote"],
+                "author": fb["author"],
+                "voice_script": f"{fb['quote']}। {fb['voice_extra']}",
+                "caption": fb["caption"],
+                "img_keyword": fb["img_q"]
+            }
     
-    width = 1080
-    height = 1920 if is_reel_size else 1080
-    
-    # ১০টি রাজকীয় ও শান্তিময় কালার থিম
-    themes = [
-        {"bg1": "#071318", "bg2": "#102a36", "accent": "#fbbf24", "badge": "#d97706", "card": "rgba(10, 25, 35, 0.84)"},
-        {"bg1": "#091912", "bg2": "#143828", "accent": "#34d399", "badge": "#059669", "card": "rgba(8, 28, 20, 0.84)"},
-        {"bg1": "#170b1c", "bg2": "#2e1638", "accent": "#f472b6", "badge": "#db2777", "card": "rgba(25, 12, 32, 0.84)"},
-        {"bg1": "#171108", "bg2": "#332411", "accent": "#fcd34d", "badge": "#b45309", "card": "rgba(28, 20, 10, 0.85)"},
-        {"bg1": "#0b1120", "bg2": "#1e293b", "accent": "#38bdf8", "badge": "#0284c7", "card": "rgba(15, 23, 42, 0.84)"},
-        {"bg1": "#1c0a0e", "bg2": "#3b151e", "accent": "#fda4af", "badge": "#e11d48", "card": "rgba(32, 10, 16, 0.84)"},
-        {"bg1": "#0f171e", "bg2": "#1e2d3b", "accent": "#eab308", "badge": "#ca8a04", "card": "rgba(15, 23, 30, 0.85)"},
-        {"bg1": "#121316", "bg2": "#272930", "accent": "#fde047", "badge": "#ea580c", "card": "rgba(20, 20, 24, 0.86)"},
-        {"bg1": "#081c15", "bg2": "#1b4332", "accent": "#ffd166", "badge": "#2d6a4f", "card": "rgba(8, 28, 21, 0.84)"},
-        {"bg1": "#1a1423", "bg2": "#2d233d", "accent": "#ffbe0b", "badge": "#8338ec", "card": "rgba(26, 20, 35, 0.85)"}
+    fb = random.choice(FALLBACK_QUOTES)
+    return {
+        "category": fb["cat"],
+        "quote": fb["quote"],
+        "author": fb["author"],
+        "voice_script": f"{fb['quote']}। {fb['voice_extra']}",
+        "caption": fb["caption"],
+        "img_keyword": fb["img_q"]
+    }
+
+# ==========================================
+# ৮. প্রাসঙ্গিক ছবি ডাউনলোডার ও Magic Bytes ভেরিফায়ার
+# ==========================================
+def is_valid_image(data_bytes):
+    if len(data_bytes) < 2048:
+        return False
+    return data_bytes[:3] == b'\xff\xd8\xff' or data_bytes[:4] == b'\x89PNG'
+
+def download_relevant_image(keyword, output_path="relevant_thumb.jpg", width=800, height=800):
+    seed = random.randint(1000, 999999)
+    safe_prompt = quote(f"{keyword}, ultra hd, vibrant colors, cinematic lighting, aesthetic photography, no text")
+    urls = [
+        f"https://image.pollinations.ai/prompt/{safe_prompt}?width={width}&height={height}&seed={seed}&nologo=true",
+        f"https://picsum.photos/seed/{seed}/{width}/{height}"
     ]
-    t = themes[(design_idx - 1) % 10]
+    for u in urls:
+        try:
+            r = requests.get(u, timeout=25)
+            if r.status_code == 200 and is_valid_image(r.content):
+                with open(output_path, "wb") as f:
+                    f.write(r.content)
+                return os.path.abspath(output_path)
+        except Exception as e:
+            print(f"Image download warning: {e}")
+    return None
+
+# ==========================================
+# ৯. কালারফুল ফটোকার্ড রেন্ডারার (ছোট প্রাসঙ্গিক ছবিসহ ৪টি ভিন্ন ডিজাইন)
+# ==========================================
+async def render_photocard(content, theme, layout_idx, thumb_path, output_img="photocard.png"):
+    thumb_url = f"file://{thumb_path}" if thumb_path and os.path.exists(thumb_path) else ""
     
-    bg_img_html = f'<img src="{bg_b64}" onerror="this.style.display=\'none\'" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0.42; filter:blur(2px);" />' if bg_b64 else ""
+    # ৪টি ভিন্ন ফটোকার্ড লেআউট স্টাইল
+    layout_type = layout_idx % 4
+    if layout_type == 0:
+        # স্টাইল ১: উপরে গোল প্রাসঙ্গিক ছবি, নিচে উক্তি
+        thumb_html = f'<div class="thumb-circle"><img src="{thumb_url}" onerror="this.style.display=\'none\'"/></div>'
+        card_flex = "flex-direction: column;"
+    elif layout_type == 1:
+        # স্টাইল ২: ওয়াইড ব্যানার থাম্বনেইল কার্ডের ভেতরে
+        thumb_html = f'<div class="thumb-banner"><img src="{thumb_url}" onerror="this.style.display=\'none\'"/></div>'
+        card_flex = "flex-direction: column;"
+    elif layout_type == 2:
+        # স্টাইল ৩: ডায়মন্ড/রাউন্ডেড স্কয়ার ফ্রেম
+        thumb_html = f'<div class="thumb-square"><img src="{thumb_url}" onerror="this.style.display=\'none\'"/></div>'
+        card_flex = "flex-direction: column;"
+    else:
+        # স্টাইল ৪: নিচে ছবি ও উপরে বড় কোটেশন
+        thumb_html = f'<div class="thumb-banner" style="order: 3; margin-top: 25px; margin-bottom: 0;"><img src="{thumb_url}" onerror="this.style.display=\'none\'"/></div>'
+        card_flex = "flex-direction: column;"
+
+    html_code = f"""<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{
+    width: 1080px; height: 1080px;
+    font-family: 'Hind Siliguri', sans-serif;
+    background: {theme['bg']};
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 55px; color: {theme['text']}; position: relative; overflow: hidden;
+  }}
+  .bg-blur {{
+    position: absolute; top: -10%; left: -10%; width: 120%; height: 120%;
+    background: url('{thumb_url}') center/cover no-repeat;
+    opacity: 0.16; filter: blur(28px); z-index: 0;
+  }}
+  .decor-circle-1 {{
+    position: absolute; width: 420px; height: 420px; border-radius: 50%;
+    background: {theme['accent']}; opacity: 0.12; top: -120px; right: -120px; z-index: 0;
+  }}
+  .decor-circle-2 {{
+    position: absolute; width: 300px; height: 300px; border-radius: 50%;
+    background: {theme['accent']}; opacity: 0.10; bottom: -80px; left: -80px; z-index: 0;
+  }}
+  .top-bar {{
+    position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center;
+  }}
+  .badge {{
+    background: {theme['badge_bg']}; color: {theme['badge_txt']};
+    padding: 10px 28px; border-radius: 50px; font-size: 26px; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }}
+  .brand-top {{
+    font-size: 26px; font-weight: 700; color: {theme['accent']}; letter-spacing: 1px;
+  }}
+  .main-card {{
+    position: relative; z-index: 2;
+    background: {theme['card']};
+    border: 2.5px solid {theme['accent']};
+    border-radius: 36px; padding: 45px 50px;
+    display: flex; {card_flex} align-items: center; justify-content: center;
+    text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    backdrop-filter: blur(12px); my: auto;
+  }}
+  .thumb-circle {{
+    width: 210px; height: 210px; border-radius: 50%; overflow: hidden;
+    border: 5px solid {theme['accent']}; margin-bottom: 28px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35); flex-shrink: 0;
+  }}
+  .thumb-circle img, .thumb-banner img, .thumb-square img {{
+    width: 100%; height: 100%; object-fit: cover;
+  }}
+  .thumb-banner {{
+    width: 100%; height: 230px; border-radius: 22px; overflow: hidden;
+    border: 3px solid {theme['accent']}; margin-bottom: 28px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35); flex-shrink: 0;
+  }}
+  .thumb-square {{
+    width: 230px; height: 230px; border-radius: 28px; overflow: hidden;
+    border: 4px solid {theme['accent']}; margin-bottom: 28px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35); flex-shrink: 0;
+  }}
+  .quote-text {{
+    font-size: 40px; line-height: 1.52; font-weight: 600; color: #ffffff;
+    margin-bottom: 24px; text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }}
+  .author {{
+    font-size: 29px; font-weight: 700; color: {theme['accent']};
+    border-top: 2px dashed rgba(255,255,255,0.3); padding-top: 16px;
+  }}
+  .footer {{
+    position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0,0,0,0.35); padding: 18px 32px; border-radius: 24px;
+    border: 1px solid rgba(255,255,255,0.18);
+  }}
+  .footer-left {{ display: flex; align-items: center; gap: 16px; }}
+  .logo-box {{
+    width: 54px; height: 54px; border-radius: 14px; background: {theme['accent']};
+    color: {theme['badge_txt']}; display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 700;
+  }}
+  .page-name {{ font-size: 30px; font-weight: 700; color: #ffffff; }}
+  .page-sub {{ font-size: 20px; color: #dddddd; }}
+  .share-btn {{
+    background: {theme['accent']}; color: {theme['badge_txt']};
+    padding: 10px 24px; border-radius: 30px; font-size: 22px; font-weight: 700;
+  }}
+</style>
+</head>
+<body>
+  <div class="bg-blur"></div>
+  <div class="decor-circle-1"></div>
+  <div class="decor-circle-2"></div>
+
+  <div class="top-bar">
+    <div class="badge">✦ {content['category']}</div>
+    <div class="brand-top">দৃষ্টিকোণ • Drishtykon</div>
+  </div>
+
+  <div class="main-card">
+    {thumb_html}
+    <div class="quote-text">“{content['quote']}”</div>
+    <div class="author">— {content['author']}</div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-left">
+      <div class="logo-box">দৃ</div>
+      <div>
+        <div class="page-name">দৃষ্টিকোণ - Drishtykon</div>
+        <div class="page-sub">জীবনবোধ, অনুপ্রেরণা ও শাশ্বত বাণী</div>
+      </div>
+    </div>
+    <div class="share-btn">ভালো লাগলে শেয়ার করুন ➔</div>
+  </div>
+</body>
+</html>"""
+
+    with open("temp_card.html", "w", encoding="utf-8") as f:
+        f.write(html_code)
+
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(args=["--no-sandbox"])
+        page = await browser.new_page(viewport={"width": 1080, "height": 1080})
+        await page.goto(f"file://{os.path.abspath('temp_card.html')}", wait_until="networkidle")
+        await page.wait_for_timeout(1200)
+        await page.screenshot(path=output_img)
+        await browser.close()
+    return output_img
+
+# ==========================================
+# ১০. ডাইনামিক রিলস ভিডিও রেন্ডারার (Ken Burns Zoom + Audio Waveform + Progress Bar)
+# ==========================================
+async def render_video_overlay_and_bg(content, theme, bg_img_path):
+    bg_url = f"file://{bg_img_path}" if bg_img_path and os.path.exists(bg_img_path) else ""
     
-    quote_font_size = "56px" if len(quote_text) < 160 else "48px"
-    card_padding = "85px 70px" if is_reel_size else "60px 65px"
-    outer_padding = "130px 75px 110px 75px" if is_reel_size else "55px 65px 45px 65px"
+    # ১. ভিডিওর জন্য আলাদা সিনেম্যাটিক ব্যাকগ্রাউন্ড তৈরি
+    bg_html = f"""<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><style>
+  * {{ margin:0; padding:0; box-sizing:border-box; }}
+  body {{
+    width: 1080px; height: 1920px; background: {theme['bg']}; position: relative; overflow: hidden;
+  }}
+  .photo {{
+    width: 100%; height: 100%; background: url('{bg_url}') center/cover no-repeat;
+    opacity: 0.65;
+  }}
+  .grad {{
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.85) 100%);
+  }}
+</style></head><body><div class="photo"></div><div class="grad"></div></body></html>"""
 
-    html = f"""<!DOCTYPE html>
-    <html>
-    <head>
-        <meta charset="UTF-8">
-        <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet">
-        <style>
-            * {{ margin: 0; padding: 0; box-sizing: border-box; }}
-            body {{
-                width: {width}px; height: {height}px;
-                background: linear-gradient(145deg, {t['bg2']} 0%, {t['bg1']} 100%);
-                font-family: 'Hind Siliguri', sans-serif;
-                position: relative; overflow: hidden;
-                display: flex; flex-direction: column; justify-content: space-between;
-            }}
-            .overlay-grad {{
-                position: absolute; inset: 0;
-                background: radial-gradient(circle at center, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.82) 100%);
-                z-index: 2;
-            }}
-            .top-border {{
-                position: relative; z-index: 5; width: 100%; height: 16px;
-                background: linear-gradient(90deg, {t['badge']}, {t['accent']}, {t['badge']});
-            }}
-            .container {{
-                position: relative; z-index: 4; flex: 1;
-                padding: {outer_padding};
-                display: flex; flex-direction: column; justify-content: space-between;
-            }}
-            .header {{
-                display: flex; justify-content: space-between; align-items: center;
-                background: rgba(0, 0, 0, 0.55); border: 1.5px solid rgba(255, 255, 255, 0.18);
-                padding: 18px 34px; border-radius: 50px; backdrop-filter: blur(8px);
-            }}
-            .badge {{
-                background: {t['badge']}; color: #ffffff;
-                font-size: 27px; font-weight: 700; padding: 6px 28px; border-radius: 50px;
-            }}
-            .date {{ color: #e2e8f0; font-size: 25px; font-weight: 600; }}
-            
-            .quote-box {{
-                background: {t['card']};
-                border: 2.5px solid {t['accent']};
-                border-radius: 32px;
-                padding: {card_padding};
-                position: relative;
-                box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
-                text-align: center;
-                backdrop-filter: blur(12px);
-            }}
-            .quote-icon {{
-                font-size: 110px; line-height: 0.7; color: {t['accent']};
-                opacity: 0.85; margin-bottom: 25px; font-family: Georgia, serif;
-            }}
-            .quote-text {{
-                color: #ffffff; font-size: {quote_font_size}; font-weight: 700;
-                line-height: 1.42; text-shadow: 0 4px 15px rgba(0,0,0,0.8);
-            }}
-            .divider {{
-                width: 140px; height: 5px; background: {t['accent']};
-                margin: 38px auto 25px auto; border-radius: 10px;
-            }}
-            .source-text {{
-                color: {t['accent']}; font-size: 34px; font-weight: 700;
-                letter-spacing: 0.5px;
-            }}
-            
-            .footer {{
-                position: relative; z-index: 5;
-                background: rgba(5, 7, 11, 0.92); border-top: 3px solid {t['accent']};
-                padding: 28px 65px; display: flex; justify-content: space-between; align-items: center;
-            }}
-            .brand-wrap {{ display: flex; align-items: center; gap: 20px; }}
-            .logo {{
-                width: 68px; height: 68px;
-                background: linear-gradient(135deg, {t['accent']}, {t['badge']});
-                color: #000000; font-size: 44px; font-weight: 700;
-                border-radius: 16px; display: flex; align-items: center; justify-content: center;
-                box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-            }}
-            .b-name {{ color: #ffffff; font-size: 42px; font-weight: 700; line-height: 1.1; }}
-            .b-sub {{ color: #cbd5e1; font-size: 22px; margin-top: 4px; }}
-            .tag-pill {{
-                border: 1.5px solid {t['accent']}; color: {t['accent']};
-                padding: 10px 28px; border-radius: 50px; font-size: 24px; font-weight: 700;
-            }}
-        </style>
-    </head>
-    <body>
-        {bg_img_html}
-        <div class="overlay-grad"></div>
-        <div class="top-border"></div>
-        <div class="container">
-            <div class="header">
-                <div class="badge">✦ {kicker}</div>
-                <div class="date">{bn_date}</div>
-            </div>
-            
-            <div class="quote-box">
-                <div class="quote-icon">❝</div>
-                <div class="quote-text">{quote_text}</div>
-                <div class="divider"></div>
-                <div class="source-text">{source_text}</div>
-            </div>
-            
-            <div></div>
-        </div>
-        <div class="footer">
-            <div class="brand-wrap">
-                <div class="logo">দৃ</div>
-                <div>
-                    <div class="b-name">দৃষ্টিকোণ <span style="color:{t['accent']};font-size:28px;">| Drishtykon</span></div>
-                    <div class="b-sub">জীবনবোধ, ঈমান ও ইতিবাচক ভাবনার ঠিকানা</div>
-                </div>
-            </div>
-            <div class="tag-pill">আলোর পথ</div>
-        </div>
-    </body>
-    </html>"""
+    # ২. স্বচ্ছ (Transparent) টেক্সট ওভারলে যাতে পেছনের জুম হওয়া ভিডিও স্পষ্ট দেখা যায়
+    ov_html = f"""<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * {{ margin:0; padding:0; box-sizing:border-box; }}
+  body {{
+    width: 1080px; height: 1920px; background: transparent;
+    font-family: 'Hind Siliguri', sans-serif; color: #fff;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 90px 65px 130px 65px;
+  }}
+  .top-pill {{
+    align-self: center; background: {theme['badge_bg']}; color: {theme['badge_txt']};
+    padding: 14px 38px; border-radius: 60px; font-size: 32px; font-weight: 700;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }}
+  .center-box {{
+    text-align: center; background: rgba(10, 14, 26, 0.58);
+    border-left: 8px solid {theme['accent']}; border-right: 8px solid {theme['accent']};
+    border-radius: 36px; padding: 55px 45px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+  }}
+  .mini-thumb {{
+    width: 190px; height: 190px; border-radius: 50%; margin: 0 auto 30px auto;
+    overflow: hidden; border: 5px solid {theme['accent']};
+  }}
+  .mini-thumb img {{ width: 100%; height: 100%; object-fit: cover; }}
+  .v-quote {{
+    font-size: 46px; line-height: 1.55; font-weight: 700; color: #ffffff;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.8); margin-bottom: 28px;
+  }}
+  .v-author {{
+    font-size: 34px; font-weight: 700; color: {theme['accent']};
+  }}
+  .bottom-brand {{
+    text-align: center;
+  }}
+  .b-title {{
+    font-size: 36px; font-weight: 700; color: {theme['accent']};
+    text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+  }}
+  .b-sub {{ font-size: 24px; color: #e0e0e0; margin-top: 6px; }}
+</style>
+</head>
+<body>
+  <div class="top-pill">🎬 {content['category']}</div>
+  <div class="center-box">
+    <div class="mini-thumb"><img src="{bg_url}" onerror="this.style.display='none'"/></div>
+    <div class="v-quote">“{content['quote']}”</div>
+    <div class="v-author">— {content['author']}</div>
+  </div>
+  <div class="bottom-brand">
+    <div class="b-title">দৃষ্টিকোণ • Drishtykon</div>
+    <div class="b-sub">অডিওটি মনোযোগ দিয়ে শুনুন 🎧</div>
+  </div>
+</body>
+</html>"""
 
-    out_img = "reel_frame.jpg" if is_reel_size else "quote_photocard.jpg"
-    with sync_playwright() as p_pw:
-        browser = p_pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-setuid-sandbox"])
-        page = browser.new_page(viewport={"width": width, "height": height})
-        page.set_content(html, wait_until="domcontentloaded", timeout=60000)
-        page.wait_for_timeout(2000)
-        page.screenshot(path=out_img, type="jpeg", quality=95)
-        browser.close()
-    return out_img
+    with open("v_bg.html", "w", encoding="utf-8") as f:
+        f.write(bg_html)
+    with open("v_ov.html", "w", encoding="utf-8") as f:
+        f.write(ov_html)
 
-# ================= ৯. সুমধুর ব্যাকগ্রাউন্ড মিউজিক, ভয়েস ও রিলস ভিডিও (MP4) ইঞ্জিন =================
-def generate_peaceful_ambient_music(filename="bg_music.wav", duration=14):
-    """কপিরাইট-মুক্ত সুমধুর ও প্রশান্তিদায়ক ইসলামিক/অ্যাম্বিয়েন্ট হামিং কর্ড জেনারেট করে"""
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(args=["--no-sandbox"])
+        page = await browser.new_page(viewport={"width": 1080, "height": 1920})
+        
+        await page.goto(f"file://{os.path.abspath('v_bg.html')}", wait_until="networkidle")
+        await page.wait_for_timeout(800)
+        await page.screenshot(path="v_bg.png")
+
+        await page.goto(f"file://{os.path.abspath('v_ov.html')}", wait_until="networkidle")
+        await page.wait_for_timeout(800)
+        await page.screenshot(path="v_ov.png", omit_background=True)
+        await browser.close()
+
+def generate_ambient_music(filename, duration_sec):
     sample_rate = 44100
-    n_samples = int(sample_rate * duration)
-    # A minor peaceful ambient frequencies (A2, E3, A3, C4, E4)
-    freqs = [110.0, 164.81, 220.0, 261.63, 329.63]
-    
+    n_samples = int(sample_rate * duration_sec)
     with wave.open(filename, 'w') as wav_file:
         wav_file.setparams((1, 2, sample_rate, n_samples, 'NONE', 'not compressed'))
         for i in range(n_samples):
-            t_sec = i / sample_rate
-            # Smooth fade-in and fade-out envelope
-            fade = 1.0
-            if t_sec < 2.0:
-                fade = t_sec / 2.0
-            elif t_sec > duration - 2.5:
-                fade = max(0.0, (duration - t_sec) / 2.5)
-                
-            val = 0.0
-            for idx, f in enumerate(freqs):
-                slow_lfo = 0.7 + 0.3 * math.sin(2 * math.pi * (0.15 + idx * 0.05) * t_sec)
-                val += math.sin(2 * math.pi * f * t_sec) * slow_lfo * (0.22 / (idx + 1))
-                
-            sample = int(max(-1.0, min(1.0, val * fade)) * 12000)
-            wav_file.writeframesraw(struct.pack('<h', sample))
-    return filename
+            t = i / sample_rate
+            # সফট হারমোনিক কর্ড (মানসিক প্রশান্তিদায়ক হামিং)
+            val = (
+                math.sin(2 * math.pi * 174.0 * t) * 0.35 +
+                math.sin(2 * math.pi * 261.6 * t) * 0.25 +
+                math.sin(2 * math.pi * 329.6 * t) * 0.20
+            )
+            envelope = min(1.0, t / 1.5, (duration_sec - t) / 1.5)
+            sample = int(val * envelope * 3500)
+            wav_file.writeframes(struct.pack('<h', max(-32767, min(32767, sample))))
 
-async def create_bangla_voiceover(text, out_audio="voice.mp3"):
-    communicate = edge_tts.Communicate(text, "bn-BD-PradeepNeural", rate="-8%")
-    await communicate.save(out_audio)
-
-def create_reel_video(reel_img_path, quote_text, source_text):
-    bg_wav = generate_peaceful_ambient_music("bg_music.wav", duration=15)
-    voice_mp3 = "voice.mp3"
-    video_out = "drishtykon_reel.mp4"
+async def build_engaging_reel(content, theme, bg_img_path, output_mp4="reel_video.mp4"):
+    await render_video_overlay_and_bg(content, theme, bg_img_path)
     
-    # বাংলা ভয়েসওভার তৈরি চেষ্টা করা, না পারলে শুধু ব্যাকগ্রাউন্ড মিউজিক থাকবে
-    has_voice = False
+    # ভয়েসওভার তৈরি (ফটোকার্ডের চেয়ে আলাদা বিস্তারিত স্ক্রিপ্ট)
+    communicate = edge_tts.Communicate(content["voice_script"], "bn-BD-PradeepNeural", rate="-6%")
+    await communicate.save("voice.mp3")
+
+    # অডিওর দৈর্ঘ্য বের করা
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", "voice.mp3"],
+        capture_output=True, text=True
+    )
     try:
-        clean_speech = f"{quote_text}। {source_text.replace('—', '')}"
-        asyncio.run(create_bangla_voiceover(clean_speech, voice_mp3))
-        if os.path.exists(voice_mp3) and os.path.getsize(voice_mp3) > 2000:
-            has_voice = True
-    except Exception as e:
-        print(f"TTS note: {e}")
+        duration = max(8.0, float(probe.stdout.strip()) + 2.0)
+    except Exception:
+        duration = 12.0
 
-    # FFmpeg দিয়ে 1080x1920 রিলস ভিডিও + ব্যাকগ্রাউন্ড মিউজিক রেন্ডার করা
-    if has_voice:
-        cmd = [
-            "ffmpeg", "-y",
-            "-loop", "1", "-i", reel_img_path,
-            "-i", voice_mp3,
-            "-i", bg_wav,
-            "-filter_complex", "[1:a]volume=1.3[v];[2:a]volume=0.35[bg];[v][bg]amix=inputs=2:duration=longest[aout]",
-            "-map", "0:v", "-map", "[aout]",
-            "-c:v", "libx264", "-tune", "stillimage", "-c:a", "aac", "-b:a", "192k",
-            "-pix_fmt", "yuv420p", "-shortest", "-t", "15", video_out
-        ]
-    else:
-        cmd = [
-            "ffmpeg", "-y",
-            "-loop", "1", "-i", reel_img_path,
-            "-i", bg_wav,
-            "-c:v", "libx264", "-tune", "stillimage", "-c:a", "aac", "-b:a", "192k",
-            "-pix_fmt", "yuv420p", "-shortest", "-t", "12", video_out
-        ]
-        
+    generate_ambient_music("ambient.wav", duration)
+
+    # FFmpeg দিয়ে Ken Burns Zoom ইফেক্ট + লাইভ অডিও ওয়েভফর্ম + প্রগ্রেস বার যুক্ত করা
+    filter_complex = (
+        f"[0:v]scale=1350:2400,zoompan=z='min(zoom+0.0006,1.22)':"
+        f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=25[bg];"
+        f"[bg][1:v]overlay=0:0[vid_ov];"
+        f"[2:a]adelay=600|600,volume=1.5[v_aud];"
+        f"[3:a]volume=0.22[m_aud];"
+        f"[v_aud][m_aud]amix=inputs=2:duration=longest[a_out];"
+        f"[a_out]showwaves=s=640x90:mode=cline:rate=25:colors=#00f2fe|#ffbe55[waves];"
+        f"[vid_ov][waves]overlay=(W-w)/2:1530[v_wave];"
+        f"[v_wave]drawbox=x=0:y=1904:w='iw*(t/{duration:.2f})':h=16:color=yellow@0.95:t=fill[v_final]"
+    )
+
+    cmd = [
+        "ffmpeg", "-y",
+        "-loop", "1", "-t", str(duration), "-i", "v_bg.png",
+        "-loop", "1", "-t", str(duration), "-i", "v_ov.png",
+        "-i", "voice.mp3",
+        "-i", "ambient.wav",
+        "-filter_complex", filter_complex,
+        "-map", "[v_final]", "-map", "[a_out]",
+        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "128k",
+        "-shortest", output_mp4
+    ]
     subprocess.run(cmd, check=True)
-    return video_out
+    return output_mp4
 
-# ================= ১০. ফেসবুকে ফটোকার্ড অথবা ভিডিও পাবলিশ করা =================
-def publish_to_facebook(caption, media_path, is_video=False):
-    if is_video and os.path.exists(media_path):
-        url = f"https://graph-video.facebook.com/v26.0/{FB_PAGE_ID}/videos"
-        with open(media_path, "rb") as vid_file:
-            payload = {'description': caption, 'access_token': FB_ACCESS_TOKEN}
-            files = {'source': vid_file}
-            response = requests.post(url, data=payload, files=files, timeout=120)
-    else:
-        url = f"https://graph.facebook.com/v26.0/{FB_PAGE_ID}/photos"
-        with open(media_path, "rb") as img_file:
-            payload = {'caption': caption, 'access_token': FB_ACCESS_TOKEN}
-            files = {'source': img_file}
-            response = requests.post(url, data=payload, files=files, timeout=60)
-            
-    result = response.json()
-    if response.status_code == 200:
-        print(f"আলহামদুলিল্লাহ! সফলভাবে {'রিলস ভিডিও' if is_video else 'ফটোকার্ড'} পাবলিশ হয়েছে! ID: {result.get('id')}")
-    else:
-        raise RuntimeError(f"ফেসবুক পোস্ট এরর: {result}")
+# ==========================================
+# ১১. ফেসবুক পাবলিশার (ফটো ও রিলস)
+# ==========================================
+def post_photo_to_facebook(image_path, caption_text):
+    url = f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/photos"
+    with open(image_path, "rb") as img_f:
+        resp = requests.post(
+            url,
+            data={"caption": caption_text, "access_token": FB_ACCESS_TOKEN},
+            files={"source": img_f},
+            timeout=60
+        )
+    print("Photo Upload Response:", resp.status_code, resp.text)
+    resp.raise_for_status()
 
-# ================= ১১. মূল এক্সিকিউশন =================
+def post_video_to_facebook(video_path, description_text):
+    url = f"https://graph-video.facebook.com/v19.0/{FB_PAGE_ID}/videos"
+    with open(video_path, "rb") as vid_f:
+        resp = requests.post(
+            url,
+            data={"description": description_text, "access_token": FB_ACCESS_TOKEN},
+            files={"source": vid_f},
+            timeout=180
+        )
+    print("Video Upload Response:", resp.status_code, resp.text)
+    resp.raise_for_status()
+
+# ==========================================
+# ১২. মেইন রানার
+# ==========================================
+async def main():
+    state = load_state()
+    history = load_history()
+
+    # র‍্যান্ডম ক্যাটাগরি ও কালারফুল থিম নির্বাচন (যাতে পরপর একই ডিজাইন না আসে)
+    cat_idx = random.randint(0, len(CATEGORIES) - 1)
+    theme_idx = (state.get("theme_index", 0) + random.randint(1, 3)) % len(COLOR_THEMES)
+    layout_idx = (state.get("layout_index", 0) + 1) % 4
+    post_type = state.get("post_type", "photo")
+
+    category_obj = CATEGORIES[cat_idx]
+    theme_obj = COLOR_THEMES[theme_idx]
+
+    print(f"Selected Mode: {post_type.upper()} | Category: {category_obj['name']} | Theme: {theme_obj['name']}")
+
+    content = generate_unique_content(category_obj, history)
+    print(f"Generated Quote: {content['quote']} - {content['author']}")
+
+    full_caption = (
+        f"{content['caption']}\n\n"
+        f"❝ {content['quote']} ❞\n"
+        f"— {content['author']}\n\n"
+        f"#দৃষ্টিকোণ #Drishtykon #বাণী #অনুপ্রেরণা #জীবনবোধ"
+    )
+
+    if post_type == "photo":
+        thumb_path = download_relevant_image(content["img_keyword"], "thumb.jpg", 700, 700)
+        img_out = await render_photocard(content, theme_obj, layout_idx, thumb_path)
+        post_photo_to_facebook(img_out, full_caption)
+        next_type = "video"
+    else:
+        bg_path = download_relevant_image(content["img_keyword"], "video_bg.jpg", 1080, 1920)
+        vid_out = await build_engaging_reel(content, theme_obj, bg_path)
+        post_video_to_facebook(vid_out, full_caption)
+        next_type = "photo"
+
+    # হিস্টোরি ও স্টেট আপডেট
+    save_to_history(content["quote"])
+    save_state({
+        "post_type": next_type,
+        "cat_index": cat_idx,
+        "theme_index": theme_idx,
+        "layout_index": layout_idx
+    })
+    print("Successfully completed workflow!")
+
 if __name__ == "__main__":
-    is_video_reel, design_idx, kicker, quote_text, source_text, full_caption, bg_prompt = generate_quote_post()
-    
-    print(f"\n[ক্যাটাগরি]: {kicker}")
-    print(f"[বাণী]: {quote_text} ({source_text})")
-    print(f"[ফরম্যাট]: {'রিলস ভিডিও (1080x1920 + মিউজিক/ভয়েস)' if is_video_reel else 'ফটোকার্ড (1080x1080)'}")
-    
-    if is_video_reel:
-        try:
-            reel_img = render_visual_card(design_idx, kicker, quote_text, source_text, bg_prompt, is_reel_size=True)
-            video_path = create_reel_video(reel_img, quote_text, source_text)
-            publish_to_facebook(full_caption, video_path, is_video=True)
-        except Exception as e:
-            print(f"ভিডিও আপলোডে সমস্যা হওয়ায় ফটোকার্ড হিসেবে পাবলিশ করা হচ্ছে: {e}")
-            card_img = render_visual_card(design_idx, kicker, quote_text, source_text, bg_prompt, is_reel_size=False)
-            publish_to_facebook(full_caption, card_img, is_video=False)
-    else:
-        card_img = render_visual_card(design_idx, kicker, quote_text, source_text, bg_prompt, is_reel_size=False)
-        publish_to_facebook(full_caption, card_img, is_video=False)
+    asyncio.run(main())
