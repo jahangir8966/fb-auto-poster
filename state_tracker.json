@@ -1,6 +1,5 @@
 {
-  "post_type": "photo",
-  "cat_index": 0,
-  "theme_index": 0,
-  "layout_index": 0
+  "post_type": "video",
+  "cat_index": 6,
+  "style_index": 1
 }
