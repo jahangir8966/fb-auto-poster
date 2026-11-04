@@ -48,7 +48,7 @@ def get_bengali_date():
     return f"{day} {month}, {year}"
 
 # ==========================================
-# ২. র‍্যান্ডম ফন্ট, সাইজ এবং উজ্জ্বল কালার থিম ব্যাংক
+# ২. র‍্যান্ডম ফন্ট, সাইজ এবং উজ্জ্বল কালার থিম ব্যাংক (FFmpeg Safe Colors সহ)
 # ==========================================
 BENGALI_FONTS = [
     {"name": "Hind Siliguri", "css": "'Hind Siliguri', sans-serif", "q_size": 58, "v_size": 60},
@@ -65,111 +65,119 @@ VIBRANT_THEMES = [
         "bg": "linear-gradient(135deg, #6a0572 0%, #ab1480 50%, #ff007f 100%)",
         "vid_grad": "linear-gradient(180deg, rgba(106,5,114,0.65) 0%, rgba(171,20,128,0.45) 50%, rgba(40,0,50,0.88) 100%)",
         "primary": "#ffea00", "secondary": "#ffffff", "accent": "#00f5d4", "badge_bg": "#ffea00", "badge_txt": "#3b0044",
-        "wave_col": "yellow|cyan", "orb_col": "#ffea00"
+        "wave_col": "yellow|cyan", "bar_col": "yellow", "orb_col": "#ffea00"
     },
     {
         "name": "Vibrant Ocean & Coral",
         "bg": "linear-gradient(135deg, #0052d4 0%, #4364f7 50%, #6fb1fc 100%)",
         "vid_grad": "linear-gradient(180deg, rgba(0,50,140,0.65) 0%, rgba(20,80,180,0.45) 50%, rgba(0,25,75,0.88) 100%)",
         "primary": "#ffbe0b", "secondary": "#ffffff", "accent": "#ff006e", "badge_bg": "#ff006e", "badge_txt": "#ffffff",
-        "wave_col": "gold|white", "orb_col": "#00f5d4"
+        "wave_col": "gold|white", "bar_col": "gold", "orb_col": "#00f5d4"
     },
     {
         "name": "Lush Emerald & Lime",
         "bg": "linear-gradient(135deg, #004b23 0%, #007200 55%, #38b000 100%)",
         "vid_grad": "linear-gradient(180deg, rgba(0,65,30,0.65) 0%, rgba(0,100,45,0.45) 50%, rgba(0,35,15,0.88) 100%)",
         "primary": "#ffff3f", "secondary": "#ffffff", "accent": "#70e000", "badge_bg": "#ffff3f", "badge_txt": "#003515",
-        "wave_col": "yellow|lime", "orb_col": "#ffff3f"
+        "wave_col": "yellow|lime", "bar_col": "yellow", "orb_col": "#ffff3f"
     },
     {
         "name": "Fiery Sunset & Crimson",
         "bg": "linear-gradient(135deg, #800f2f 0%, #c9184a 50%, #ff758f 100%)",
         "vid_grad": "linear-gradient(180deg, rgba(128,15,47,0.65) 0%, rgba(180,20,60,0.45) 50%, rgba(65,5,22,0.88) 100%)",
         "primary": "#ffee32", "secondary": "#ffffff", "accent": "#ff9e00", "badge_bg": "#ffee32", "badge_txt": "#590d22",
-        "wave_col": "gold|orange", "orb_col": "#ffee32"
+        "wave_col": "gold|orange", "bar_col": "gold", "orb_col": "#ffee32"
     },
     {
         "name": "Royal Violet & Cyan",
         "bg": "linear-gradient(135deg, #240046 0%, #5a189a 50%, #9d4edd 100%)",
         "vid_grad": "linear-gradient(180deg, rgba(45,0,85,0.65) 0%, rgba(90,24,154,0.45) 50%, rgba(25,0,50,0.88) 100%)",
         "primary": "#00f5d4", "secondary": "#ffffff", "accent": "#ffbe0b", "badge_bg": "#00f5d4", "badge_txt": "#10002b",
-        "wave_col": "cyan|yellow", "orb_col": "#00f5d4"
+        "wave_col": "cyan|yellow", "bar_col": "cyan", "orb_col": "#00f5d4"
     },
     {
         "name": "Golden Tangerine & Deep Red",
         "bg": "linear-gradient(135deg, #7f1d1d 0%, #b91c1c 45%, #ea580c 100%)",
         "vid_grad": "linear-gradient(180deg, rgba(120,20,10,0.65) 0%, rgba(185,35,15,0.45) 50%, rgba(60,10,5,0.88) 100%)",
         "primary": "#fde047", "secondary": "#ffffff", "accent": "#38bdf8", "badge_bg": "#fde047", "badge_txt": "#450a0a",
-        "wave_col": "yellow|white", "orb_col": "#fde047"
+        "wave_col": "yellow|white", "bar_col": "yellow", "orb_col": "#fde047"
     },
     {
         "name": "Turquoise Lagoon & Gold",
         "bg": "linear-gradient(135deg, #003554 0%, #006494 50%, #00a6fb 100%)",
         "vid_grad": "linear-gradient(180deg, rgba(0,53,84,0.65) 0%, rgba(0,100,148,0.45) 50%, rgba(0,30,50,0.88) 100%)",
         "primary": "#ffd166", "secondary": "#ffffff", "accent": "#06d6a0", "badge_bg": "#ffd166", "badge_txt": "#00253b",
-        "wave_col": "gold|cyan", "orb_col": "#ffd166"
+        "wave_col": "gold|cyan", "bar_col": "gold", "orb_col": "#ffd166"
     }
 ]
 
 # ==========================================
-# ৩. ক্যাটাগরি ব্যাংক
+# ৩. ক্যাটাগরি ব্যাংক ও টপিকভিত্তিক ডাইনামিক হ্যাশট্যাগ পুল
 # ==========================================
 CATEGORIES = [
     {
         "name": "স্বামীর প্রতি স্ত্রীর দায়িত্ব",
         "prompt_hint": "স্বামীর প্রতি স্ত্রীর ভালোবাসা, সম্মান, মানসিক প্রশান্তি ও সহযোগিতা নিয়ে হৃদয়ছোঁয়া বাণী",
         "sub_topics": ["স্বামীর পরিশ্রমের কদর", "বিপদে স্বামীর পাশে থাকা", "স্বামীর সম্মান ও আমানত রক্ষা", "মিষ্টি কথায় ক্লান্তি দূর করা", "অল্পে তুষ্ট থেকে সংসার গড়া", "স্বামীর জন্য দোয়া করা"],
-        "img_keywords": ["happy peaceful home lantern light", "two cups of tea warm sunset", "blooming roses sunlight garden"]
+        "img_keywords": ["happy peaceful home lantern light", "two cups of tea warm sunset", "blooming roses sunlight garden"],
+        "hashtags": ["#স্বামী_স্ত্রী", "#উত্তম_স্ত্রী", "#দাম্পত্য_জীবন", "#ভালোবাসার_সংসার", "#স্বামীর_সম্মান", "#সুখী_পরিবার", "#হালাল_ভালোবাসা"]
     },
     {
         "name": "স্ত্রীর প্রতি স্বামীর দায়িত্ব",
         "prompt_hint": "স্ত্রীর প্রতি স্বামীর ভালোবাসা, সম্মান, যত্ন, ধৈর্য ও অধিকার আদায় নিয়ে হৃদয়ছোঁয়া বাণী",
         "sub_topics": ["স্ত্রীর ত্যাগের মূল্যায়ন", "স্ত্রীর সাথে নরম ও সুন্দর আচরণ", "স্ত্রীর মানসিক যত্ন ও সময় দেওয়া", "স্ত্রীর ভুলগুলো ক্ষমা সুন্দর দৃষ্টিতে দেখা", "স্ত্রীর মুখে হাসি ফোটানো", "ভালোবাসা ও বিশ্বস্ততা"],
-        "img_keywords": ["beautiful flowers in vase warm light", "sunset over calm lake aesthetic", "cozy home window golden hour"]
+        "img_keywords": ["beautiful flowers in vase warm light", "sunset over calm lake aesthetic", "cozy home window golden hour"],
+        "hashtags": ["#স্ত্রীর_মর্যাদা", "#দায়িত্বশীল_স্বামী", "#স্বামী_স্ত্রীর_ভালোবাসা", "#সুখী_দাম্পত্য", "#নারীর_সম্মান", "#ভালোবাসা ও_যত্ন", "#আদর্শ_স্বামী"]
     },
     {
         "name": "সংসারের প্রতি দায়িত্ব ও কর্তব্য",
         "prompt_hint": "সুখী পরিবার গঠনে স্বামী-স্ত্রী ও পরিবারের প্রতিটি সদস্যের পারস্পরিক দায়িত্ব ও সমঝোতা নিয়ে বাণী",
         "sub_topics": ["ইগো বা জেদ বিসর্জন দেওয়া", "একে অপরের ভুল গোপন রাখা", "বাবা-মা ও পরিবারের সেবা", "সন্তানকে আদর্শ শিক্ষা দেওয়া", "রাগের সময় নীরব থাকা", "পারস্পরিক শ্রদ্ধা ও বিশ্বাস"],
-        "img_keywords": ["warm family home garden sunlight", "green tree strong roots sunrise", "peaceful river valley morning"]
+        "img_keywords": ["warm family home garden sunlight", "green tree strong roots sunrise", "peaceful river valley morning"],
+        "hashtags": ["#সুখী_সংসার", "#পারিবারিক_বন্ধন", "#সংসারের_নিয়ম", "#সমঝোতা", "#পরিবার_ও_ভালোবাসা", "#বাবা_মা", "#শান্তির_নীড়"]
     },
     {
         "name": "সংসারে বরকত ও উন্নতির উপায়",
         "prompt_hint": "সংসারে সুখ, সমৃদ্ধি, রিজিকের বরকত এবং আর্থিক ও মানসিক উন্নতি আনার ইসলামিক উপায় নিয়ে বাণী",
         "sub_topics": ["হালাল উপার্জন ও অপচয় রোধ", "সকালবেলা কাজের বরকত", "কৃতজ্ঞতা ও শুকরিয়া আদায়", "পারিবারিক পরামর্শ ও সঞ্চয়", "ঘরে সালাম ও দোয়ার অভ্যাস", "মেহমানদারী ও দানশীলতা"],
-        "img_keywords": ["golden wheat field bright sunrise", "coins and growing plant sunlight", "islamic lantern glowing prosperity"]
+        "img_keywords": ["golden wheat field bright sunrise", "coins and growing plant sunlight", "islamic lantern glowing prosperity"],
+        "hashtags": ["#সংসারে_বরকত", "#রিজিক_বৃদ্ধির_আমল", "#হালাল_উপার্জন", "#সচ্ছলতা", "#শুকরিয়া", "#জীবনে_উন্নতি", "#বরকতময়_জীবন"]
     },
     {
         "name": "পবিত্র কুরআনের বাণী",
         "prompt_hint": "পবিত্র কুরআনের একটি হৃদয়ছোঁয়া আয়াতের সরল বাংলা অনুবাদ",
         "sub_topics": ["রিজিক ও তাওয়াক্কুল", "ক্ষমা ও দয়া", "কষ্টের পর স্বস্তি", "সৎকর্মের পুরস্কার", "পিতামাতার প্রতি কর্তব্য", "মানসিক প্রশান্তি"],
-        "img_keywords": ["islamic mosque colorful sunset", "open quran glowing golden light", "peaceful desert night stars"]
+        "img_keywords": ["islamic mosque colorful sunset", "open quran glowing golden light", "peaceful desert night stars"],
+        "hashtags": ["#আল_কুরআন", "#কুরআনের_আলো", "#তাওয়াক্কুল", "#ইসলামিক_বাণী", "#রবের_রহমত", "#মানসিক_প্রশান্তি", "#দ্বীনের_কথা"]
     },
     {
         "name": "সহীহ হাদিসের শিক্ষা",
         "prompt_hint": "রাসূলুল্লাহ (সা.)-এর একটি সহীহ হাদিসের সরল বাংলা মূলভাব",
         "sub_topics": ["আল্লাহর ওপর ভরসা", "নরম আচরণ", "প্রতিবেশীর অধিকার", "হালাল উপার্জন", "অহংকার বর্জন", "রাগ নিয়ন্ত্রণ"],
-        "img_keywords": ["madinah green dome vibrant sky", "arabic lantern warm light", "peaceful olive tree sunlight"]
+        "img_keywords": ["madinah green dome vibrant sky", "arabic lantern warm light", "peaceful olive tree sunlight"],
+        "hashtags": ["#সহীহ_হাদিস", "#রাসূলের_বাণী", "#সুন্নাহ", "#উত্তম_চরিত্র", "#ইসলামিক_শিক্ষা", "#হাদিস_শরীফ", "#আখলাক"]
     },
     {
         "name": "নবী-রাসুল ও সাহাবীদের উক্তি",
         "prompt_hint": "হযরত মুহাম্মদ (সা.), হযরত আলী (রা.), হযরত উমর (রা.) বা আবু বকর (রা.)-এর অমূল্য বাণী",
         "sub_topics": ["প্রজ্ঞা ও জ্ঞান", "সাহস ও সত্য", "বন্ধুত্ব ও বিশ্বাস", "সময়ের মূল্য", "নীরবতার শক্তি", "বিপদে ধৈর্য"],
-        "img_keywords": ["old vintage book and candle", "desert caravan dramatic sunset", "ancient archway golden sunlight"]
+        "img_keywords": ["old vintage book and candle", "desert caravan dramatic sunset", "ancient archway golden sunlight"],
+        "hashtags": ["#সাহাবীদের_বাণী", "#হযরত_আলী", "#হযরত_উমর", "#ইসলামের_ইতিহাস", "#প্রজ্ঞা", "#সত্যের_পথ", "#ধৈর্য"]
     },
     {
         "name": "মনীষী ও বিশ্বনেতাদের উক্তি",
         "prompt_hint": "ইমাম গাজ্জালী, রুমি, শেখ সাদী, এ পি জে আব্দুল কালাম বা রবীন্দ্রনাথ ঠাকুরের বিখ্যাত বাংলা উক্তি",
         "sub_topics": ["স্বপ্ন ও সাফল্য", "পরিশ্রম ও দক্ষতা", "আত্মার পরিশুদ্ধি", "সততা ও নেতৃত্ব", "জীবন দর্শন", "ব্যর্থতা থেকে শিক্ষা"],
-        "img_keywords": ["mountain peak climber bright sunrise", "vintage compass on map", "lone tree in vibrant green field"]
+        "img_keywords": ["mountain peak climber bright sunrise", "vintage compass on map", "lone tree in vibrant green field"],
+        "hashtags": ["#মনীষীদের_বাণী", "#বিখ্যাত_উক্তি", "#অনুপ্রেরণা", "#সাফল্যের_গল্প", "#জীবনবোধ", "#বাস্তব_কথা", "#আত্মউন্নয়ন"]
     }
 ]
 
 RAW_BACKUP_QUOTES = [
-    ("স্বামীর প্রতি স্ত্রীর দায়িত্ব", "একজন বুদ্ধিমতী স্ত্রী স্বামীর সামর্থ্যকে সম্মান করে এবং তার অল্প উপার্জনেও সংসারে জান্নাতের সুখ ফুটিয়ে তোলে।", "ইমাম গাজ্জালী (রহ.)", "ইসলামিক দার্শনিক", "অতিরিক্ত আবদার সংসারে", "অশান্তি ডেকে আনে", "অল্পে তুষ্ট থাকাই", "সুখী সংসারের মূলমন্ত্র", "happy home lantern warm light"),
-    ("স্ত্রীর প্রতি স্বামীর দায়িত্ব", "স্ত্রীকে কখনো অবহেলা করো না, কারণ সে নিজের বাবা-মায়ের ঘর ছেড়ে শুধু তোমার বিশ্বাসের ওপর ভর করে এসেছে।", "হযরত আলী (রা.)", "ইসলামের চতুর্থ খলিফা", "স্ত্রীর ওপর কঠোর হওয়া", "পুরুষত্বের পরিচয় নয়", "তাকে আগলে রাখাই", "প্রকৃত ভালোবাসা", "blooming red rose morning sunlight"),
-    ("সংসারের প্রতি দায়িত্ব ও কর্তব্য", "সংসার টিকে থাকে ক্ষমা ও সমঝোতার ওপর; যেখানে স্বামী-স্ত্রী একে অপরের ভুল ঢেকে রাখে, সেখানেই সুখ বাসা বাঁধে।", "মাওলানা জালালউদ্দিন রুমি", "প্রখ্যাত সুফি সাধক", "জেদ ও অহংকার", "সম্পর্ক ভেঙে দেয়", "একটু ছাড় ও ভালোবাসা", "সংসারকে করে মধুর", "two cups of tea sunset window"),
-    ("সংসারে বরকত ও উন্নতির উপায়", "যে ঘরে প্রতিদিন সালামের প্রচলন থাকে, হালাল খাবার খাওয়া হয় এবং অপচয় করা হয় না, সে ঘরে আল্লাহর বরকত নেমে আসে।", "সহীহ হাদিসের শিক্ষা", "নববী জীবনাদর্শ", "অপচয় ও অকৃতজ্ঞতা", "বরকত নষ্ট করে", "সততা ও শুকরিয়ায় আসে", "সংসারের প্রকৃত উন্নতি", "golden wheat field bright sunrise")
+    ("স্বামীর প্রতি স্ত্রীর দায়িত্ব", "একজন বুদ্ধিমতী স্ত্রী স্বামীর সামর্থ্যকে সম্মান করে এবং তার অল্প উপার্জনেও সংসারে জান্নাতের সুখ ফুটিয়ে তোলে।", "ইমাম গাজ্জালী (রহ.)", "ইসলামিক দার্শনিক", "অতিরিক্ত আবদার সংসারে", "অশান্তি ডেকে আনে", "অল্পে তুষ্ট থাকাই", "সুখী সংসারের মূলমন্ত্র", "সংসারের সুখ অট্টালিকায় থাকে না, থাকে পরস্পরের প্রতি শ্রদ্ধা ও অল্পে তুষ্ট থাকার মানসিকতায়।", "happy home lantern warm light"),
+    ("স্ত্রীর প্রতি স্বামীর দায়িত্ব", "স্ত্রীকে কখনো অবহেলা করো না, কারণ সে নিজের বাবা-মায়ের ঘর ছেড়ে শুধু তোমার বিশ্বাসের ওপর ভর করে এসেছে।", "হযরত আলী (রা.)", "ইসলামের চতুর্থ খলিফা", "স্ত্রীর ওপর কঠোর হওয়া", "পুরুষত্বের পরিচয় নয়", "তাকে আগলে রাখাই", "প্রকৃত ভালোবাসা", "একজন নারীর সবচেয়ে বড় আশ্রয় তার স্বামীর ভালোবাসা ও সম্মান। তাকে কখনো অসম্মান করবেন না।", "blooming red rose morning sunlight"),
+    ("সংসারের প্রতি দায়িত্ব ও কর্তব্য", "সংসার টিকে থাকে ক্ষমা ও সমঝোতার ওপর; যেখানে স্বামী-স্ত্রী একে অপরের ভুল ঢেকে রাখে, সেখানেই সুখ বাসা বাঁধে।", "মাওলানা জালালউদ্দিন রুমি", "প্রখ্যাত সুফি সাধক", "জেদ ও অহংকার", "সম্পর্ক ভেঙে দেয়", "একটু ছাড় ও ভালোবাসা", "সংসারকে করে মধুর", "প্রিয় মানুষের সাথে তর্কে জেতার চেয়ে সম্পর্কটা সুন্দর রাখা অনেক বেশি জরুরি।", "two cups of coffee sunset window"),
+    ("সংসারে বরকত ও উন্নতির উপায়", "যে ঘরে প্রতিদিন সালামের প্রচলন থাকে, হালাল খাবার খাওয়া হয় এবং অপচয় করা হয় না, সে ঘরে আল্লাহর বরকত নেমে আসে।", "সহীহ হাদিসের শিক্ষা", "নববী জীবনাদর্শ", "অপচয় ও অকৃতজ্ঞতা", "বরকত নষ্ট করে", "সততা ও শুকরিয়ায় আসে", "সংসারের প্রকৃত উন্নতি", "সংসারে বরকত আনতে হলে হালাল রিজিক ও আল্লাহর প্রতি শুকরিয়ার কোনো বিকল্প নেই।", "golden wheat field bright sunrise")
 ]
 
 # ==========================================
@@ -235,8 +243,20 @@ def split_quote_into_4_parts(quote_text):
     ]
 
 # ==========================================
-# ৫. এআই কনটেন্ট জেনারেটর
+# ৫. এআই কনটেন্ট জেনারেটর (আলাদা ক্যাপশন ও টপিকভিত্তিক হ্যাশট্যাগসহ)
 # ==========================================
+def build_topic_hashtags(category_obj, sub_topic, ai_tags=None):
+    base_pool = list(category_obj.get("hashtags", []))
+    topic_tag = "#" + re.sub(r'[^\u0980-\u09FFa-zA-Z0-9]+', '_', sub_topic).strip('_')
+    selected = [topic_tag] + random.sample(base_pool, min(4, len(base_pool)))
+    if ai_tags and isinstance(ai_tags, list):
+        for t in ai_tags[:2]:
+            clean_t = "#" + re.sub(r'[^\u0980-\u09FFa-zA-Z0-9]+', '_', str(t)).strip('_')
+            if len(clean_t) > 2 and clean_t not in selected:
+                selected.append(clean_t)
+    selected.append("#দৃষ্টিকোণ")
+    return " ".join(selected[:6])
+
 def generate_unique_content(category_obj, history_lines):
     recent_quotes = [line.split("|||")[1][:35] for line in history_lines[-35:] if "|||" in line]
     avoid_str = " | ".join(recent_quotes[-12:]) if recent_quotes else "ধৈর্য ধরো"
@@ -252,9 +272,9 @@ def generate_unique_content(category_obj, history_lines):
 নির্দিষ্ট বিষয়: {sub_topic} (Seed: {seed})
 
 নিয়মাবলি:
-১. সম্পূর্ণ নতুন, বাস্তবমুখী ও হৃদয়ছোঁয়া একটি বাংলা বাণী বা উপদেশ লিখবে।
+১. সম্পূর্ণ নতুন, বাস্তবমুখী ও হৃদয়ছোঁয়া একটি বাংলা বাণী বা উপদেশ (`quote`) লিখবে (১২ থেকে ২২ শব্দের মধ্যে)।
 ২. সাবধান, এই পুরনো কথাগুলো ভুলেও দেওয়া যাবে না: "{avoid_str}"
-৩. উক্তিটি ১২ থেকে ২২ শব্দের মধ্যে সংক্ষিপ্ত ও স্পষ্ট হতে হবে।
+৩. `caption` হবে ফটোকার্ডের লেখার বাইরে ২ লাইনের একটি সংক্ষিপ্ত জীবনমুখী শিক্ষা বা অনুভূতি (ফটোকার্ডের মূল বাণীটি `caption`-এ হুবহু কপি করবে না)।
 
 শুধুমাত্র নিচের JSON ফরম্যাটে উত্তর দাও:
 {{
@@ -266,7 +286,8 @@ def generate_unique_content(category_obj, history_lines):
   "box2_top": "২য় বক্সের ছোট লাইন (৩ শব্দ)",
   "box2_bold": "২য় বক্সের বোল্ড শব্দ (২ শব্দ)",
   "voice_script": "ভিডিওর জন্য সম্পূর্ণ সাবলীল বাংলা ভয়েসওভার স্ক্রিপ্ট (মূল বাণীসহ ২-৩ বাক্যে সুন্দর কথা)",
-  "caption": "ফেসবুক পোস্টের জন্য সুন্দর বাংলা ক্যাপশন",
+  "caption": "পোস্টের টাইটেলের জন্য মূল বাণীর বাইরে ২ লাইনের প্রাসঙ্গিক হৃদয়ছোঁয়া কথা (বাণীটি পুনরায় লিখবে না)",
+  "topic_tags": ["টপিক_শব্দ১", "টপিক_শব্দ২"],
   "image_english_keyword": "4 words English vibrant nature or aesthetic scene description (no text)"
 }}"""
 
@@ -286,8 +307,12 @@ def generate_unique_content(category_obj, history_lines):
                 if json_match:
                     data = json.loads(json_match.group(0))
                     q_text = clean_bengali_text(data.get("quote", ""))
+                    cap_text = clean_bengali_text(data.get("caption", ""))
+                    if cap_text == q_text or not cap_text:
+                        cap_text = f"{sub_topic} নিয়ে এই চমৎকার কথাটি আমাদের সবার জীবনেই অত্যন্ত প্রাসঙ্গিক।"
                     if len(q_text) > 12 and re.search(r'[\u0980-\u09FF]', q_text) and not is_duplicate(q_text, history_lines):
                         parts = split_quote_into_4_parts(q_text)
+                        hashtags_str = build_topic_hashtags(category_obj, sub_topic, data.get("topic_tags"))
                         return {
                             "category": category_obj["name"],
                             "quote": q_text,
@@ -298,8 +323,9 @@ def generate_unique_content(category_obj, history_lines):
                             "box1_bold": clean_bengali_text(data.get("box1_bold", "দূরত্ব বাড়ে")),
                             "box2_top": clean_bengali_text(data.get("box2_top", "যত্ন ও সম্মানে মেলে")),
                             "box2_bold": clean_bengali_text(data.get("box2_bold", "সুখী সংসার")),
-                            "voice_script": clean_bengali_text(data.get("voice_script", f"{q_text}। এই কথাটি আমাদের সবার মনে রাখা প্রয়োজন।")),
-                            "caption": clean_bengali_text(data.get("caption", q_text)),
+                            "voice_script": clean_bengali_text(data.get("voice_script", f"{q_text}। {cap_text}")),
+                            "caption": cap_text,
+                            "hashtags": hashtags_str,
                             "img_keyword": data.get("image_english_keyword", random.choice(category_obj["img_keywords"]))
                         }
         except Exception as e:
@@ -308,22 +334,24 @@ def generate_unique_content(category_obj, history_lines):
 
     shuffled_backups = random.sample(RAW_BACKUP_QUOTES, len(RAW_BACKUP_QUOTES))
     for item in shuffled_backups:
-        cat, q_text, auth, role, b1_t, b1_b, b2_t, b2_b, img_q = item
+        cat, q_text, auth, role, b1_t, b1_b, b2_t, b2_b, cap_txt, img_q = item
         if not is_duplicate(q_text, history_lines):
             parts = split_quote_into_4_parts(q_text)
+            hashtags_str = build_topic_hashtags(category_obj, cat)
             return {
                 "category": cat, "quote": q_text,
                 "part1": parts[0], "part2": parts[1], "part3": parts[2], "part4": parts[3],
                 "author": auth, "role": role,
                 "box1_top": b1_t, "box1_bold": b1_b,
                 "box2_top": b2_t, "box2_bold": b2_b,
-                "voice_script": f"{q_text}। আমাদের সুন্দর ও সুখী জীবনের জন্য এই শিক্ষাটি অত্যন্ত মূল্যবান।",
-                "caption": f"{q_text} — ভালো লাগলে শেয়ার করুন।",
+                "voice_script": f"{q_text}। {cap_txt}",
+                "caption": cap_txt,
+                "hashtags": hashtags_str,
                 "img_keyword": img_q
             }
 
     item = random.choice(RAW_BACKUP_QUOTES)
-    cat, q_text, auth, role, b1_t, b1_b, b2_t, b2_b, img_q = item
+    cat, q_text, auth, role, b1_t, b1_b, b2_t, b2_b, cap_txt, img_q = item
     parts = split_quote_into_4_parts(q_text)
     return {
         "category": cat, "quote": q_text,
@@ -331,8 +359,10 @@ def generate_unique_content(category_obj, history_lines):
         "author": auth, "role": role,
         "box1_top": b1_t, "box1_bold": b1_b,
         "box2_top": b2_t, "box2_bold": b2_b,
-        "voice_script": f"{q_text}।",
-        "caption": q_text, "img_keyword": img_q
+        "voice_script": f"{q_text}। {cap_txt}",
+        "caption": cap_txt,
+        "hashtags": build_topic_hashtags(category_obj, cat),
+        "img_keyword": img_q
     }
 
 # ==========================================
@@ -360,7 +390,7 @@ def download_relevant_image(keyword, output_path="thumb.jpg", width=900, height=
     return None
 
 # ==========================================
-# ৭. ফটোকার্ড রেন্ডারার
+# ৭. ফটোকার্ড রেন্ডারার (৬টি স্টাইল, প্রতিটিতে বাণী ১ বারই থাকবে)
 # ==========================================
 DRISHTYKON_EYE_SVG = """
 <div style="display:flex; flex-direction:column; align-items:center;">
@@ -580,9 +610,9 @@ async def render_photocard(content, style_idx, theme, font_obj, thumb_path, outp
     return output_img
 
 # ==========================================
-# ৮. ভয়েস ক্লোনিং ইঞ্জিন
+# ৮. শান্ত ও স্বাভাবিক বাংলা ভয়েস ইঞ্জিন
 # ==========================================
-async def clone_my_exact_voice(script_text, final_voice_path="voice.mp3"):
+async def generate_calm_natural_voice(script_text, final_voice_path="voice.mp3"):
     if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
         try:
             url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
@@ -590,7 +620,7 @@ async def clone_my_exact_voice(script_text, final_voice_path="voice.mp3"):
             payload = {
                 "text": script_text,
                 "model_id": "eleven_multilingual_v2",
-                "voice_settings": {"stability": 0.50, "similarity_boost": 0.95, "style": 0.35, "use_speaker_boost": True}
+                "voice_settings": {"stability": 0.55, "similarity_boost": 0.90, "style": 0.30, "use_speaker_boost": True}
             }
             r = requests.post(url, json=payload, headers=headers, timeout=45)
             if r.status_code == 200 and len(r.content) > 5000:
@@ -600,37 +630,28 @@ async def clone_my_exact_voice(script_text, final_voice_path="voice.mp3"):
         except Exception:
             pass
 
-    clean_text = script_text.replace("।", "। ... ").replace(",", " ... ")
-    comm = edge_tts.Communicate(clean_text, "bn-BD-PradeepNeural", rate="-6%", pitch="-1Hz")
+    clean_text = script_text.replace("।", "। ... ").replace(";", " ... ").replace(",", ", ")
+    comm = edge_tts.Communicate(clean_text, "bn-BD-PradeepNeural", rate="-8%", pitch="-1Hz")
     await comm.save("source_bn.mp3")
 
-    cloned_ok = False
-    if os.path.exists(MY_VOICE_SAMPLE):
-        from gradio_client import Client, handle_file
-        try:
-            client = Client("Plachta/Seed-VC")
-            res = client.predict(handle_file("source_bn.mp3"), handle_file(MY_VOICE_SAMPLE), True, 1.0, api_name="/predict")
-            out_f = res[0] if isinstance(res, (list, tuple)) else res
-            if out_f and os.path.exists(str(out_f)):
-                shutil.copy(str(out_f), "cloned_raw.mp3")
-                cloned_ok = True
-        except Exception:
-            pass
-
-    src_audio = "cloned_raw.mp3" if cloned_ok else "source_bn.mp3"
-    studio_filter = (
-        "equalizer=f=130:width_type=o:width=2:g=4.0,"
-        "equalizer=f=3300:width_type=o:width=2:g=-3.0,"
-        "acompressor=threshold=-16dB:ratio=3:attack=12:release=140:makeup=2.2"
+    clean_studio_filter = (
+        "equalizer=f=125:width_type=o:width=2:g=3.0,"
+        "equalizer=f=3500:width_type=o:width=2:g=-2.5,"
+        "acompressor=threshold=-16dB:ratio=2.5:attack=15:release=150:makeup=1.5"
     )
     try:
-        subprocess.run(["ffmpeg", "-y", "-i", src_audio, "-af", studio_filter, "-ar", "44100", final_voice_path], check=True)
+        subprocess.run([
+            "ffmpeg", "-y", "-i", "source_bn.mp3",
+            "-af", clean_studio_filter,
+            "-ar", "44100", final_voice_path
+        ], check=True)
     except Exception:
-        shutil.copy(src_audio, final_voice_path)
+        shutil.copy("source_bn.mp3", final_voice_path)
+
     return final_voice_path
 
 # ==========================================
-# ৯. রিলস রেন্ডারার
+# ৯. রিলস রেন্ডারার (100% FFmpeg Safe Colors + Fallback Protection)
 # ==========================================
 async def render_reel_layers(content, theme, font_obj, bg_img_path):
     bg_url = f"file://{bg_img_path}" if bg_img_path and os.path.exists(bg_img_path) else ""
@@ -753,12 +774,13 @@ def generate_soft_melodic_music(filename, duration_sec):
 
 async def build_alive_bengali_reel(content, theme, font_obj, bg_img_path, output_mp4="reel_video.mp4"):
     await render_reel_layers(content, theme, font_obj, bg_img_path)
-    await clone_my_exact_voice(content["voice_script"], "voice.mp3")
+    await generate_calm_natural_voice(content["voice_script"], "voice.mp3")
 
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", "voice.mp3"], capture_output=True, text=True)
     duration = max(9.0, float(probe.stdout.strip()) + 2.2) if probe.stdout.strip() else 13.0
     generate_soft_melodic_music("ambient.wav", duration)
 
+    # হেক্স কোডের (#) বদলে ১০০% নিরাপদ FFmpeg কালার নেইম (theme['bar_col']) ব্যবহার করা হয়েছে
     filter_complex = (
         f"[0:v]scale=1380:2450,zoompan=z='min(zoom+0.00065,1.25)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=25[bg];"
         f"[bg][2:v]overlay=x='sin(t*1.4)*30':y='mod(t*55,1920)-960'[bg_fx];"
@@ -767,7 +789,7 @@ async def build_alive_bengali_reel(content, theme, font_obj, bg_img_path, output
         f"[v_aud][m_aud]amix=inputs=2:duration=longest,asplit=2[a_wave][a_out];"
         f"[a_wave]showwaves=s=660x90:mode=cline:rate=25:colors={theme['wave_col']},format=yuva420p[waves];"
         f"[vid_ov][waves]overlay=(W-w)/2:1710[v_wave];"
-        f"color=c={theme['primary']}:s=1080x16:d={duration:.2f}[bar];"
+        f"color=c={theme['bar_col']}:s=1080x16:d={duration:.2f}[bar];"
         f"[v_wave][bar]overlay=x='-W+(W*t/{duration:.2f})':y=1904:shortest=1[v_final]"
     )
 
@@ -781,54 +803,68 @@ async def build_alive_bengali_reel(content, theme, font_obj, bg_img_path, output
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k", "-shortest", output_mp4
     ]
-    subprocess.run(cmd, check=True)
+    try:
+        subprocess.run(cmd, check=True)
+    except Exception as e:
+        print(f"Primary FFmpeg filter note ({e}), running ultra-safe fallback render...")
+        fallback_filter = (
+            f"[0:v][1:v]overlay=0:0[v_final];"
+            f"[2:a]adelay=500|500,volume=1.75[v_aud];[3:a]volume=0.14[m_aud];"
+            f"[v_aud][m_aud]amix=inputs=2:duration=longest[a_out]"
+        )
+        fallback_cmd = [
+            "ffmpeg", "-y",
+            "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_bg.png",
+            "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_ov.png",
+            "-i", "voice.mp3", "-i", "ambient.wav",
+            "-filter_complex", fallback_filter, "-map", "[v_final]", "-map", "[a_out]",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "128k", "-shortest", output_mp4
+        ]
+        subprocess.run(fallback_cmd, check=True)
     return output_mp4
 
 # ==========================================
-# ১০. ফেসবুক পাবলিশার (শক্তিশালী ডিবাগ লগসহ)
+# ১০. ফেসবুক পাবলিশার
 # ==========================================
 def post_photo_to_facebook(image_path, caption_text):
-    time.sleep(random.randint(5, 15))
+    time.sleep(random.randint(5, 12))
     url = f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/photos"
     for attempt in range(3):
         try:
             print(f"Uploading photo to Facebook (Attempt {attempt+1})...")
             with open(image_path, "rb") as img_f:
                 resp = requests.post(url, data={"caption": caption_text, "access_token": FB_ACCESS_TOKEN}, files={"source": img_f}, timeout=120)
-            print("Facebook Photo API Response Status:", resp.status_code)
-            print("Facebook Photo API Response Body:", resp.text)
+            print("Facebook Photo API Response:", resp.status_code, resp.text)
             if resp.status_code == 200:
-                print("Photo successfully published to Facebook!")
                 return
         except Exception as e:
             print(f"Photo upload exception: {e}")
-        time.sleep(8)
-    raise RuntimeError("Failed to publish photo to Facebook after multiple attempts.")
+        time.sleep(6)
+    raise RuntimeError("Failed to publish photo to Facebook.")
 
 def post_video_to_facebook(video_path, description_text):
-    time.sleep(random.randint(5, 15))
+    time.sleep(random.randint(5, 12))
     endpoints = [
         f"https://graph-video.facebook.com/v19.0/{FB_PAGE_ID}/videos",
         f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/videos"
     ]
     for url in endpoints:
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 print(f"Uploading video to Facebook via {url} (Attempt {attempt+1})...")
                 with open(video_path, "rb") as vid_f:
                     resp = requests.post(url, data={"description": description_text, "access_token": FB_ACCESS_TOKEN}, files={"source": vid_f}, timeout=300)
-                print("Facebook Video API Response Status:", resp.status_code)
-                print("Facebook Video API Response Body:", resp.text)
+                print("Facebook Video API Response:", resp.status_code, resp.text)
                 if resp.status_code == 200:
-                    print("Video successfully published to Facebook!")
                     return
             except Exception as e:
                 print(f"Video upload exception: {e}")
-            time.sleep(10)
-    raise RuntimeError("Failed to publish video to Facebook after multiple attempts.")
+            time.sleep(8)
+    raise RuntimeError("Failed to publish video to Facebook.")
 
 # ==========================================
-# ১১. মেইন রানার
+# ১১. মেইন রানার (একবার টেক্সট ও টপিকভিত্তিক হ্যাশট্যাগ)
 # ==========================================
 async def main():
     state = load_state()
@@ -848,7 +884,13 @@ async def main():
     content = generate_unique_content(category_obj, history)
     save_to_history(content["quote"])
 
-    full_caption = f"{content['caption']} ✨\n\n❝ {content['quote']} ❞\n- {content['author']} ({content['role']})\n\n#দৃষ্টিকোণ #Drishtykon #সংসার #ভালোবাসা #জীবনবোধ"
+    # পোস্টের টাইটেলে/ক্যাপশনে এখন আর ফটোকার্ডের বাণী দ্বিতীয়বার রিপিট হবে না, এবং টপিক অনুযায়ী হ্যাশট্যাগ বসবে
+    emojis = ["✨", "🌿", "🤍", "🌙", "🌸", "💫"]
+    full_caption = (
+        f"{content['caption']} {random.choice(emojis)}\n\n"
+        f"✍️ {content['author']} ({content['category']})\n\n"
+        f"{content['hashtags']}"
+    )
 
     if post_type == "photo":
         thumb_path = download_relevant_image(content["img_keyword"], "thumb.jpg", 900, 900)
