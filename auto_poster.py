@@ -4,8 +4,6 @@ import json
 import time
 import math
 import wave
-import shutil
-import struct
 import random
 import hashlib
 import asyncio
@@ -16,7 +14,6 @@ import numpy as np
 from urllib.parse import quote
 from difflib import SequenceMatcher
 from playwright.async_api import async_playwright
-import edge_tts
 
 # ==========================================
 # ১. কনফিগারেশন ও ক্রেডেনশিয়াল
@@ -25,10 +22,6 @@ FB_PAGE_ID = (os.getenv("FB_PAGE_ID") or "").strip() or "1016136271582008"
 FB_ACCESS_TOKEN = (os.getenv("FB_ACCESS_TOKEN") or "").strip() or (
     "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
 )
-
-MY_VOICE_SAMPLE = "my_voice.wav"
-ELEVENLABS_API_KEY = (os.getenv("ELEVENLABS_API_KEY") or "").strip()
-ELEVENLABS_VOICE_ID = (os.getenv("ELEVENLABS_VOICE_ID") or "").strip()
 
 HISTORY_FILE = "posted_history.txt"
 STATE_FILE = "state_tracker.json"
@@ -48,7 +41,7 @@ def get_bengali_date():
     return f"{day} {month}, {year}"
 
 # ==========================================
-# ২. র‍্যান্ডম ফন্ট, সাইজ এবং উজ্জ্বল কালার থিম ব্যাংক (FFmpeg Safe Colors সহ)
+# ২. র‍্যান্ডম ফন্ট, সাইজ এবং উজ্জ্বল কালার থিম ব্যাংক
 # ==========================================
 BENGALI_FONTS = [
     {"name": "Hind Siliguri", "css": "'Hind Siliguri', sans-serif", "q_size": 58, "v_size": 60},
@@ -63,49 +56,49 @@ VIBRANT_THEMES = [
     {
         "name": "Electric Magenta & Gold",
         "bg": "linear-gradient(135deg, #6a0572 0%, #ab1480 50%, #ff007f 100%)",
-        "vid_grad": "linear-gradient(180deg, rgba(106,5,114,0.65) 0%, rgba(171,20,128,0.45) 50%, rgba(40,0,50,0.88) 100%)",
+        "vid_grad": "linear-gradient(180deg, rgba(106,5,114,0.62) 0%, rgba(171,20,128,0.42) 50%, rgba(40,0,50,0.88) 100%)",
         "primary": "#ffea00", "secondary": "#ffffff", "accent": "#00f5d4", "badge_bg": "#ffea00", "badge_txt": "#3b0044",
         "wave_col": "yellow|cyan", "bar_col": "yellow", "orb_col": "#ffea00"
     },
     {
         "name": "Vibrant Ocean & Coral",
         "bg": "linear-gradient(135deg, #0052d4 0%, #4364f7 50%, #6fb1fc 100%)",
-        "vid_grad": "linear-gradient(180deg, rgba(0,50,140,0.65) 0%, rgba(20,80,180,0.45) 50%, rgba(0,25,75,0.88) 100%)",
+        "vid_grad": "linear-gradient(180deg, rgba(0,50,140,0.62) 0%, rgba(20,80,180,0.42) 50%, rgba(0,25,75,0.88) 100%)",
         "primary": "#ffbe0b", "secondary": "#ffffff", "accent": "#ff006e", "badge_bg": "#ff006e", "badge_txt": "#ffffff",
         "wave_col": "gold|white", "bar_col": "gold", "orb_col": "#00f5d4"
     },
     {
         "name": "Lush Emerald & Lime",
         "bg": "linear-gradient(135deg, #004b23 0%, #007200 55%, #38b000 100%)",
-        "vid_grad": "linear-gradient(180deg, rgba(0,65,30,0.65) 0%, rgba(0,100,45,0.45) 50%, rgba(0,35,15,0.88) 100%)",
+        "vid_grad": "linear-gradient(180deg, rgba(0,65,30,0.62) 0%, rgba(0,100,45,0.42) 50%, rgba(0,35,15,0.88) 100%)",
         "primary": "#ffff3f", "secondary": "#ffffff", "accent": "#70e000", "badge_bg": "#ffff3f", "badge_txt": "#003515",
         "wave_col": "yellow|lime", "bar_col": "yellow", "orb_col": "#ffff3f"
     },
     {
         "name": "Fiery Sunset & Crimson",
         "bg": "linear-gradient(135deg, #800f2f 0%, #c9184a 50%, #ff758f 100%)",
-        "vid_grad": "linear-gradient(180deg, rgba(128,15,47,0.65) 0%, rgba(180,20,60,0.45) 50%, rgba(65,5,22,0.88) 100%)",
+        "vid_grad": "linear-gradient(180deg, rgba(128,15,47,0.62) 0%, rgba(180,20,60,0.42) 50%, rgba(65,5,22,0.88) 100%)",
         "primary": "#ffee32", "secondary": "#ffffff", "accent": "#ff9e00", "badge_bg": "#ffee32", "badge_txt": "#590d22",
         "wave_col": "gold|orange", "bar_col": "gold", "orb_col": "#ffee32"
     },
     {
         "name": "Royal Violet & Cyan",
         "bg": "linear-gradient(135deg, #240046 0%, #5a189a 50%, #9d4edd 100%)",
-        "vid_grad": "linear-gradient(180deg, rgba(45,0,85,0.65) 0%, rgba(90,24,154,0.45) 50%, rgba(25,0,50,0.88) 100%)",
+        "vid_grad": "linear-gradient(180deg, rgba(45,0,85,0.62) 0%, rgba(90,24,154,0.42) 50%, rgba(25,0,50,0.88) 100%)",
         "primary": "#00f5d4", "secondary": "#ffffff", "accent": "#ffbe0b", "badge_bg": "#00f5d4", "badge_txt": "#10002b",
         "wave_col": "cyan|yellow", "bar_col": "cyan", "orb_col": "#00f5d4"
     },
     {
         "name": "Golden Tangerine & Deep Red",
         "bg": "linear-gradient(135deg, #7f1d1d 0%, #b91c1c 45%, #ea580c 100%)",
-        "vid_grad": "linear-gradient(180deg, rgba(120,20,10,0.65) 0%, rgba(185,35,15,0.45) 50%, rgba(60,10,5,0.88) 100%)",
+        "vid_grad": "linear-gradient(180deg, rgba(120,20,10,0.62) 0%, rgba(185,35,15,0.42) 50%, rgba(60,10,5,0.88) 100%)",
         "primary": "#fde047", "secondary": "#ffffff", "accent": "#38bdf8", "badge_bg": "#fde047", "badge_txt": "#450a0a",
         "wave_col": "yellow|white", "bar_col": "yellow", "orb_col": "#fde047"
     },
     {
         "name": "Turquoise Lagoon & Gold",
         "bg": "linear-gradient(135deg, #003554 0%, #006494 50%, #00a6fb 100%)",
-        "vid_grad": "linear-gradient(180deg, rgba(0,53,84,0.65) 0%, rgba(0,100,148,0.45) 50%, rgba(0,30,50,0.88) 100%)",
+        "vid_grad": "linear-gradient(180deg, rgba(0,53,84,0.62) 0%, rgba(0,100,148,0.42) 50%, rgba(0,30,50,0.88) 100%)",
         "primary": "#ffd166", "secondary": "#ffffff", "accent": "#06d6a0", "badge_bg": "#ffd166", "badge_txt": "#00253b",
         "wave_col": "gold|cyan", "bar_col": "gold", "orb_col": "#ffd166"
     }
@@ -127,7 +120,7 @@ CATEGORIES = [
         "prompt_hint": "স্ত্রীর প্রতি স্বামীর ভালোবাসা, সম্মান, যত্ন, ধৈর্য ও অধিকার আদায় নিয়ে হৃদয়ছোঁয়া বাণী",
         "sub_topics": ["স্ত্রীর ত্যাগের মূল্যায়ন", "স্ত্রীর সাথে নরম ও সুন্দর আচরণ", "স্ত্রীর মানসিক যত্ন ও সময় দেওয়া", "স্ত্রীর ভুলগুলো ক্ষমা সুন্দর দৃষ্টিতে দেখা", "স্ত্রীর মুখে হাসি ফোটানো", "ভালোবাসা ও বিশ্বস্ততা"],
         "img_keywords": ["beautiful flowers in vase warm light", "sunset over calm lake aesthetic", "cozy home window golden hour"],
-        "hashtags": ["#স্ত্রীর_মর্যাদা", "#দায়িত্বশীল_স্বামী", "#স্বামী_স্ত্রীর_ভালোবাসা", "#সুখী_দাম্পত্য", "#নারীর_সম্মান", "#ভালোবাসা ও_যত্ন", "#আদর্শ_স্বামী"]
+        "hashtags": ["#স্ত্রীর_মর্যাদা", "#দায়িত্বশীল_স্বামী", "#স্বামী_স্ত্রীর_ভালোবাসা", "#সুখী_দাম্পত্য", "#নারীর_সম্মান", "#ভালোবাসা_ও_যত্ন", "#আদর্শ_স্বামী"]
     },
     {
         "name": "সংসারের প্রতি দায়িত্ব ও কর্তব্য",
@@ -177,7 +170,9 @@ RAW_BACKUP_QUOTES = [
     ("স্বামীর প্রতি স্ত্রীর দায়িত্ব", "একজন বুদ্ধিমতী স্ত্রী স্বামীর সামর্থ্যকে সম্মান করে এবং তার অল্প উপার্জনেও সংসারে জান্নাতের সুখ ফুটিয়ে তোলে।", "ইমাম গাজ্জালী (রহ.)", "ইসলামিক দার্শনিক", "অতিরিক্ত আবদার সংসারে", "অশান্তি ডেকে আনে", "অল্পে তুষ্ট থাকাই", "সুখী সংসারের মূলমন্ত্র", "সংসারের সুখ অট্টালিকায় থাকে না, থাকে পরস্পরের প্রতি শ্রদ্ধা ও অল্পে তুষ্ট থাকার মানসিকতায়।", "happy home lantern warm light"),
     ("স্ত্রীর প্রতি স্বামীর দায়িত্ব", "স্ত্রীকে কখনো অবহেলা করো না, কারণ সে নিজের বাবা-মায়ের ঘর ছেড়ে শুধু তোমার বিশ্বাসের ওপর ভর করে এসেছে।", "হযরত আলী (রা.)", "ইসলামের চতুর্থ খলিফা", "স্ত্রীর ওপর কঠোর হওয়া", "পুরুষত্বের পরিচয় নয়", "তাকে আগলে রাখাই", "প্রকৃত ভালোবাসা", "একজন নারীর সবচেয়ে বড় আশ্রয় তার স্বামীর ভালোবাসা ও সম্মান। তাকে কখনো অসম্মান করবেন না।", "blooming red rose morning sunlight"),
     ("সংসারের প্রতি দায়িত্ব ও কর্তব্য", "সংসার টিকে থাকে ক্ষমা ও সমঝোতার ওপর; যেখানে স্বামী-স্ত্রী একে অপরের ভুল ঢেকে রাখে, সেখানেই সুখ বাসা বাঁধে।", "মাওলানা জালালউদ্দিন রুমি", "প্রখ্যাত সুফি সাধক", "জেদ ও অহংকার", "সম্পর্ক ভেঙে দেয়", "একটু ছাড় ও ভালোবাসা", "সংসারকে করে মধুর", "প্রিয় মানুষের সাথে তর্কে জেতার চেয়ে সম্পর্কটা সুন্দর রাখা অনেক বেশি জরুরি।", "two cups of coffee sunset window"),
-    ("সংসারে বরকত ও উন্নতির উপায়", "যে ঘরে প্রতিদিন সালামের প্রচলন থাকে, হালাল খাবার খাওয়া হয় এবং অপচয় করা হয় না, সে ঘরে আল্লাহর বরকত নেমে আসে।", "সহীহ হাদিসের শিক্ষা", "নববী জীবনাদর্শ", "অপচয় ও অকৃতজ্ঞতা", "বরকত নষ্ট করে", "সততা ও শুকরিয়ায় আসে", "সংসারের প্রকৃত উন্নতি", "সংসারে বরকত আনতে হলে হালাল রিজিক ও আল্লাহর প্রতি শুকরিয়ার কোনো বিকল্প নেই।", "golden wheat field bright sunrise")
+    ("সংসারে বরকত ও উন্নতির উপায়", "যে ঘরে প্রতিদিন সালামের প্রচলন থাকে, হালাল খাবার খাওয়া হয় এবং অপচয় করা হয় না, সে ঘরে আল্লাহর বরকত নেমে আসে।", "সহীহ হাদিসের শিক্ষা", "নববী জীবনাদর্শ", "অপচয় ও অকৃতজ্ঞতা", "বরকত নষ্ট করে", "সততা ও শুকরিয়ায় আসে", "সংসারের প্রকৃত উন্নতি", "সংসারে বরকত আনতে হলে হালাল রিজিক ও আল্লাহর প্রতি শুকরিয়ার কোনো বিকল্প নেই।", "golden wheat field bright sunrise"),
+    ("পবিত্র কুরআনের বাণী", "তোমরা আল্লাহর রহমত থেকে কখনো নিরাশ হয়ো না, নিশ্চয়ই আল্লাহ সমস্ত গুনাহ ক্ষমা করে দেন।", "সূরা যুমার: ৫৩", "পবিত্র আল কুরআন", "মানুষ ভুল করে", "হতাশ হয়ে পড়ে", "আল্লাহর ক্ষমার দরজা", "সবসময় খোলা থাকে", "জীবনের যেকোনো পরিস্থিতিতে হতাশ না হয়ে মহান রবের দিকে ফিরে আসাই মুমিনের পরিচয়।", "islamic mosque colorful sunset"),
+    ("মনীষী ও বিশ্বনেতাদের উক্তি", "সাফল্যের মূল রহস্য হলো যখন চারপাশের সবাই হাল ছেড়ে দেয়, তখনো নিজের লক্ষ্যে অবিচল থেকে চেষ্টা চালিয়ে যাওয়া।", "এ পি জে আব্দুল কালাম", "বিজ্ঞানী ও দার্শনিক", "বাধা দেখলে অনেকেই", "থেমে যেতে চায়", "ধৈর্য ধরে টিকে থাকলেই", "ধরা দেয় বিজয়", "প্রতিটি বড় অর্জনের পেছনে থাকে অসংখ্য নির্ঘুম রাত ও হাল না ছাড়ার গল্প।", "mountain peak climber bright sunrise")
 ]
 
 # ==========================================
@@ -190,7 +185,7 @@ def load_state():
                 return json.load(f)
         except Exception:
             pass
-    return {"post_type": "photo", "cat_index": 0, "style_index": 0, "theme_index": 0}
+    return {"post_type": "photo", "cat_index": 0, "style_index": 0, "theme_index": 0, "music_index": 0, "v_style_index": 0}
 
 def save_state(state):
     with open(STATE_FILE, "w", encoding="utf-8") as f:
@@ -227,6 +222,12 @@ def clean_bengali_text(text):
     for w in banned_words:
         text = text.replace(w, "")
     text = re.sub(r'এটা কি শুধুই.*?নাকি.*?\?', '', text)
+    sensitive_map = {
+        "হত্যা": "হ/ত্যা", "খুন": "খু/ন", "আত্মহত্যা": "আত্মহ/ত্যা",
+        "ধর্ষণ": "ধ/র্ষণ", "রক্তপাত": "রক্ত/পাত", "সন্ত্রাস": "স/ন্ত্রাস", "যুদ্ধ": "যু/দ্ধ"
+    }
+    for word, safe_word in sensitive_map.items():
+        text = text.replace(word, safe_word)
     return re.sub(r'\s+', ' ', text).strip()
 
 def split_quote_into_4_parts(quote_text):
@@ -285,7 +286,6 @@ def generate_unique_content(category_obj, history_lines):
   "box1_bold": "১ম বক্সের বোল্ড শব্দ (২ শব্দ)",
   "box2_top": "২য় বক্সের ছোট লাইন (৩ শব্দ)",
   "box2_bold": "২য় বক্সের বোল্ড শব্দ (২ শব্দ)",
-  "voice_script": "ভিডিওর জন্য সম্পূর্ণ সাবলীল বাংলা ভয়েসওভার স্ক্রিপ্ট (মূল বাণীসহ ২-৩ বাক্যে সুন্দর কথা)",
   "caption": "পোস্টের টাইটেলের জন্য মূল বাণীর বাইরে ২ লাইনের প্রাসঙ্গিক হৃদয়ছোঁয়া কথা (বাণীটি পুনরায় লিখবে না)",
   "topic_tags": ["টপিক_শব্দ১", "টপিক_শব্দ২"],
   "image_english_keyword": "4 words English vibrant nature or aesthetic scene description (no text)"
@@ -309,7 +309,7 @@ def generate_unique_content(category_obj, history_lines):
                     q_text = clean_bengali_text(data.get("quote", ""))
                     cap_text = clean_bengali_text(data.get("caption", ""))
                     if cap_text == q_text or not cap_text:
-                        cap_text = f"{sub_topic} নিয়ে এই চমৎকার কথাটি আমাদের সবার জীবনেই অত্যন্ত প্রাসঙ্গিক।"
+                        cap_text = f"{sub_topic} নিয়ে এই চমৎকার শিক্ষাটি আমাদের সবার জীবনেই অত্যন্ত মূল্যবান।"
                     if len(q_text) > 12 and re.search(r'[\u0980-\u09FF]', q_text) and not is_duplicate(q_text, history_lines):
                         parts = split_quote_into_4_parts(q_text)
                         hashtags_str = build_topic_hashtags(category_obj, sub_topic, data.get("topic_tags"))
@@ -323,7 +323,6 @@ def generate_unique_content(category_obj, history_lines):
                             "box1_bold": clean_bengali_text(data.get("box1_bold", "দূরত্ব বাড়ে")),
                             "box2_top": clean_bengali_text(data.get("box2_top", "যত্ন ও সম্মানে মেলে")),
                             "box2_bold": clean_bengali_text(data.get("box2_bold", "সুখী সংসার")),
-                            "voice_script": clean_bengali_text(data.get("voice_script", f"{q_text}। {cap_text}")),
                             "caption": cap_text,
                             "hashtags": hashtags_str,
                             "img_keyword": data.get("image_english_keyword", random.choice(category_obj["img_keywords"]))
@@ -344,7 +343,6 @@ def generate_unique_content(category_obj, history_lines):
                 "author": auth, "role": role,
                 "box1_top": b1_t, "box1_bold": b1_b,
                 "box2_top": b2_t, "box2_bold": b2_b,
-                "voice_script": f"{q_text}। {cap_txt}",
                 "caption": cap_txt,
                 "hashtags": hashtags_str,
                 "img_keyword": img_q
@@ -359,7 +357,6 @@ def generate_unique_content(category_obj, history_lines):
         "author": auth, "role": role,
         "box1_top": b1_t, "box1_bold": b1_b,
         "box2_top": b2_t, "box2_bold": b2_b,
-        "voice_script": f"{q_text}। {cap_txt}",
         "caption": cap_txt,
         "hashtags": build_topic_hashtags(category_obj, cat),
         "img_keyword": img_q
@@ -610,53 +607,121 @@ async def render_photocard(content, style_idx, theme, font_obj, thumb_path, outp
     return output_img
 
 # ==========================================
-# ৮. শান্ত ও স্বাভাবিক বাংলা ভয়েস ইঞ্জিন
+# ৮. ৭টি ভিন্ন কপিরাইট-মুক্ত স্ট্যান্ডার্ড ব্যাকগ্রাউন্ড মিউজিক জেনারেটর (No Voice)
 # ==========================================
-async def generate_calm_natural_voice(script_text, final_voice_path="voice.mp3"):
-    if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
-        try:
-            url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
-            headers = {"Accept": "audio/mpeg", "Content-Type": "application/json", "xi-api-key": ELEVENLABS_API_KEY}
-            payload = {
-                "text": script_text,
-                "model_id": "eleven_multilingual_v2",
-                "voice_settings": {"stability": 0.55, "similarity_boost": 0.90, "style": 0.30, "use_speaker_boost": True}
-            }
-            r = requests.post(url, json=payload, headers=headers, timeout=45)
-            if r.status_code == 200 and len(r.content) > 5000:
-                with open(final_voice_path, "wb") as f:
-                    f.write(r.content)
-                return final_voice_path
-        except Exception:
-            pass
+MUSIC_STYLES = [
+    {
+        "name": "Peaceful Acoustic Piano",
+        "prog": [(261.63, 329.63, 392.00), (220.00, 261.63, 329.63), (174.61, 220.00, 261.63), (196.00, 246.94, 293.66)],
+        "arp": [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 659.25, 523.25],
+        "warmth": 1.0
+    },
+    {
+        "name": "Islamic Spiritual Humming",
+        "prog": [(146.83, 220.00, 293.66), (130.81, 196.00, 261.63), (116.54, 174.61, 233.08), (110.00, 164.81, 220.00)],
+        "arp": [293.66, 329.63, 349.23, 440.00, 349.23, 329.63, 293.66, 261.63],
+        "warmth": 1.4
+    },
+    {
+        "name": "Morning Flute Serenity",
+        "prog": [(293.66, 369.99, 440.00), (246.94, 293.66, 369.99), (196.00, 246.94, 293.66), (220.00, 277.18, 329.63)],
+        "arp": [587.33, 739.99, 880.00, 739.99, 659.25, 587.33, 493.88, 587.33],
+        "warmth": 0.85
+    },
+    {
+        "name": "Emotional Strings & Harp",
+        "prog": [(220.00, 261.63, 329.63), (174.61, 220.00, 261.63), (130.81, 164.81, 196.00), (196.00, 246.94, 293.66)],
+        "arp": [440.00, 523.25, 659.25, 880.00, 783.99, 659.25, 523.25, 440.00],
+        "warmth": 1.15
+    },
+    {
+        "name": "Calm Nature Ambient",
+        "prog": [(196.00, 246.94, 293.66), (164.81, 196.00, 246.94), (130.81, 164.81, 246.94), (146.83, 185.00, 220.00)],
+        "arp": [392.00, 493.88, 587.33, 783.99, 587.33, 493.88, 440.00, 392.00],
+        "warmth": 1.2
+    },
+    {
+        "name": "Soft Santoor & Bell Melody",
+        "prog": [(246.94, 293.66, 369.99), (196.00, 246.94, 293.66), (220.00, 261.63, 329.63), (185.00, 220.00, 277.18)],
+        "arp": [493.88, 587.33, 739.99, 659.25, 587.33, 493.88, 440.00, 493.88],
+        "warmth": 0.95
+    },
+    {
+        "name": "Deep Meditative Horizon",
+        "prog": [(130.81, 196.00, 246.94), (146.83, 220.00, 261.63), (164.81, 246.94, 329.63), (174.61, 261.63, 349.23)],
+        "arp": [261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63],
+        "warmth": 1.3
+    }
+]
 
-    clean_text = script_text.replace("।", "। ... ").replace(";", " ... ").replace(",", ", ")
-    comm = edge_tts.Communicate(clean_text, "bn-BD-PradeepNeural", rate="-8%", pitch="-1Hz")
-    await comm.save("source_bn.mp3")
+def generate_standard_music_track(filename, duration_sec, music_idx):
+    """৭টি ভিন্ন কপিরাইট-মুক্ত সুমধুর মিউজিক ট্র্যাক তৈরি করে (কখনো কপিরাইট ক্লেইম আসবে না)"""
+    sample_rate = 44100
+    n_samples = int(sample_rate * duration_sec)
+    t = np.linspace(0, duration_sec, n_samples, endpoint=False)
 
-    clean_studio_filter = (
-        "equalizer=f=125:width_type=o:width=2:g=3.0,"
-        "equalizer=f=3500:width_type=o:width=2:g=-2.5,"
-        "acompressor=threshold=-16dB:ratio=2.5:attack=15:release=150:makeup=1.5"
-    )
-    try:
-        subprocess.run([
-            "ffmpeg", "-y", "-i", "source_bn.mp3",
-            "-af", clean_studio_filter,
-            "-ar", "44100", final_voice_path
-        ], check=True)
-    except Exception:
-        shutil.copy("source_bn.mp3", final_voice_path)
+    style = MUSIC_STYLES[music_idx % len(MUSIC_STYLES)]
+    print(f"Generating Copyright-Free Music Track: {style['name']}")
 
-    return final_voice_path
+    audio = np.zeros_like(t)
+    chords = style["prog"]
+    seg_len = duration_sec / len(chords)
+
+    # ১. ব্যাকগ্রাউন্ড ওয়ার্ম হারমোনিক প্যাড (Warm Pad Chords)
+    for idx, (f1, f2, f3) in enumerate(chords):
+        mask = (t >= idx * seg_len) & (t < (idx + 1) * seg_len)
+        lt = t[mask] - idx * seg_len
+        env = np.sin(np.pi * lt / seg_len) ** 0.45
+        pad = (
+            np.sin(2 * np.pi * f1 * lt) * 0.35 +
+            np.sin(2 * np.pi * (f1 * 0.5) * lt) * 0.20 * style["warmth"] +
+            np.sin(2 * np.pi * f2 * lt) * 0.25 +
+            np.sin(2 * np.pi * f3 * lt) * 0.20
+        ) * env
+        audio[mask] += pad
+
+    # ২. মিষ্টি পিয়ানো/সুরের প্লাক মেলোডি (Soft Melodic Notes) যাতে সাউন্ড ওয়েভ জীবন্তভাবে নড়ে
+    arp_notes = style["arp"]
+    note_dur = duration_sec / (len(arp_notes) * 2)
+    for n_idx in range(len(arp_notes) * 2):
+        freq = arp_notes[n_idx % len(arp_notes)]
+        start_t = n_idx * note_dur
+        mask = (t >= start_t) & (t < start_t + note_dur)
+        lt = t[mask] - start_t
+        if len(lt) == 0:
+            continue
+        # অ্যাকোস্টিক পিয়ানো এনভেলপ (দ্রুত শুরু হয়ে ধীরে মিলিয়ে যাওয়া)
+        pluck_env = np.exp(-3.2 * lt / note_dur) * np.minimum(1.0, lt / 0.02)
+        note_wave = (
+            np.sin(2 * np.pi * freq * lt) * 0.32 +
+            np.sin(2 * np.pi * (freq * 2.0) * lt) * 0.10 +
+            np.sin(2 * np.pi * (freq * 3.0) * lt) * 0.04
+        ) * pluck_env
+        audio[mask] += note_wave
+
+    # ৩. সফট ফেড-ইন ও ফেড-আউট
+    fade_in = np.minimum(1.0, t / 1.2)
+    fade_out = np.minimum(1.0, (duration_sec - t) / 1.5)
+    audio = audio * fade_in * fade_out
+
+    # নরমালইজ ও ১৬-বিট ওয়েভে সংরক্ষণ
+    max_val = np.max(np.abs(audio))
+    if max_val > 0:
+        audio = (audio / max_val) * 14000.0
+    pcm = np.clip(audio, -32767, 32767).astype(np.int16)
+
+    with wave.open(filename, 'w') as wf:
+        wf.setparams((1, 2, sample_rate, len(pcm), 'NONE', 'not compressed'))
+        wf.writeframes(pcm.tobytes())
 
 # ==========================================
-# ৯. রিলস রেন্ডারার (100% FFmpeg Safe Colors + Fallback Protection)
+# ৯. ৬টি ভিন্ন গ্রাফিক্স লেআউটে উজ্জ্বল রিলস রেন্ডারার (১ বার টেক্সট)
 # ==========================================
-async def render_reel_layers(content, theme, font_obj, bg_img_path):
+async def render_reel_layers(content, theme, font_obj, v_style_idx, bg_img_path):
     bg_url = f"file://{bg_img_path}" if bg_img_path and os.path.exists(bg_img_path) else ""
     f_css = font_obj["css"]
     v_sz = font_obj["v_size"] + random.randint(-2, 4)
+    v_type = v_style_idx % 4
 
     font_Import = "<link href='https://fonts.googleapis.com/css2?family=Atma:wght@600;700&family=Galada&family=Hind+Siliguri:wght@500;600;700&family=Mina:wght@700&family=Noto+Serif+Bengali:wght@600;700&family=Tiro+Bangla&display=swap' rel='stylesheet'>"
 
@@ -667,6 +732,62 @@ async def render_reel_layers(content, theme, font_obj, bg_img_path):
       .grad {{ position:absolute; inset:0; background:{theme['vid_grad']}; }}
     </style></head><body><div class="photo"></div><div class="grad"></div></body></html>"""
 
+    # ভিডিওর ভেতরের গ্রাফিক্সও প্রতিবার ভিন্ন ভিন্ন হবে (কখনো গোল ছবি, কখনো আর্চ ফ্রেম, কখনো ওয়াইড ব্যানার)
+    if v_type == 0:
+        inner_card = f"""
+        <div style="background:rgba(0,0,0,0.52); border:3.5px solid {theme['primary']}; border-radius:40px; padding:55px 45px; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.65); backdrop-filter:blur(12px);">
+          <div style="width:220px; height:220px; border-radius:50%; overflow:hidden; border:5px solid {theme['primary']}; margin:0 auto 32px auto; box-shadow:0 12px 30px rgba(0,0,0,0.5);">
+            <img src="{bg_url}" style="width:100%; height:100%; object-fit:cover;"/>
+          </div>
+          <div style="font-size:{v_sz}px; font-weight:700; color:{theme['secondary']}; line-height:1.42; text-shadow:0 4px 16px rgba(0,0,0,0.8);">
+            “<span style="color:{theme['primary']};">{content['part1']} {content['part2']}</span> {content['part3']} {content['part4']}”
+          </div>
+          <div style="width:320px; height:5px; background:{theme['accent']}; margin:30px auto; border-radius:4px;"></div>
+          <div style="font-size:42px; font-weight:700; color:{theme['primary']};">- {content['author']}</div>
+          <div style="font-size:28px; color:#f0f0f0; margin-top:6px;">{content['role']}</div>
+        </div>"""
+    elif v_type == 1:
+        inner_card = f"""
+        <div style="background:rgba(10,14,28,0.65); border-left:10px solid {theme['primary']}; border-right:10px solid {theme['accent']}; border-radius:32px; padding:55px 48px; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.7);">
+          <div style="width:100%; height:260px; border-radius:22px; overflow:hidden; border:4px solid {theme['primary']}; margin-bottom:34px;">
+            <img src="{bg_url}" style="width:100%; height:100%; object-fit:cover;"/>
+          </div>
+          <div style="font-size:{v_sz}px; font-weight:700; color:#ffffff; line-height:1.42;">
+            “{content['part1']} <span style="color:{theme['primary']};">{content['part2']} {content['part3']}</span> {content['part4']}”
+          </div>
+          <div style="margin-top:32px; font-size:42px; font-weight:700; color:{theme['primary']};">— {content['author']}</div>
+          <div style="font-size:28px; color:#dddddd; margin-top:4px;">{content['role']}</div>
+        </div>"""
+    elif v_type == 2:
+        inner_card = f"""
+        <div style="background:#fffdf7; color:#111; border:6px dashed {theme['primary']}; border-radius:36px; padding:55px 45px; text-align:center; box-shadow:0 25px 65px rgba(0,0,0,0.75);">
+          <div style="width:200px; height:200px; border-radius:32px; transform:rotate(-3deg); overflow:hidden; border:5px solid #d90429; margin:0 auto 32px auto;">
+            <img src="{bg_url}" style="width:100%; height:100%; object-fit:cover;"/>
+          </div>
+          <div style="font-size:{v_sz}px; font-weight:700; color:#111111; line-height:1.42;">
+            <span style="color:#d90429;">“</span>{content['part1']} {content['part2']} <span style="color:#d90429;">{content['part3']} {content['part4']}</span><span style="color:#d90429;">”</span>
+          </div>
+          <div style="width:280px; height:4px; background:#d90429; margin:28px auto;"></div>
+          <div style="font-size:40px; font-weight:700; color:#d90429;">- {content['author']}</div>
+          <div style="font-size:28px; color:#333333; font-weight:600; margin-top:4px;">{content['role']}</div>
+        </div>"""
+    else:
+        inner_card = f"""
+        <div style="text-align:left; padding:20px 10px;">
+          <div style="font-size:{v_sz+8}px; font-weight:700; color:{theme['primary']}; line-height:1.28; text-shadow:0 5px 18px rgba(0,0,0,0.85);">“{content['part1']}</div>
+          <div style="font-size:{v_sz+4}px; font-weight:700; color:#ffffff; line-height:1.28; margin-top:8px; text-shadow:0 5px 18px rgba(0,0,0,0.85);">{content['part2']}</div>
+          <div style="width:450px; height:7px; background:{theme['accent']}; margin:28px 0; border-radius:4px;"></div>
+          <div style="font-size:{v_sz+8}px; font-weight:700; color:{theme['primary']}; line-height:1.28; text-shadow:0 5px 18px rgba(0,0,0,0.85);">{content['part3']}</div>
+          <div style="font-size:{v_sz+4}px; font-weight:700; color:#ffffff; line-height:1.28; margin-top:8px; text-shadow:0 5px 18px rgba(0,0,0,0.85);">{content['part4']}”</div>
+          <div style="display:flex; align-items:center; gap:24px; margin-top:42px; background:rgba(0,0,0,0.5); padding:20px 30px; border-radius:24px; border:2px solid {theme['primary']};">
+            <img src="{bg_url}" style="width:120px; height:120px; border-radius:50%; object-fit:cover; border:4px solid {theme['primary']};"/>
+            <div>
+              <div style="font-size:40px; font-weight:700; color:{theme['primary']};">{content['author']}</div>
+              <div style="font-size:28px; color:#ffffff; margin-top:4px;">{content['role']}</div>
+            </div>
+          </div>
+        </div>"""
+
     ov_html = f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{font_Import}
     <style>
       * {{ margin:0; padding:0; box-sizing:border-box; }}
@@ -674,54 +795,28 @@ async def render_reel_layers(content, theme, font_obj, bg_img_path):
         width:1080px; height:1920px; background:transparent;
         font-family:{f_css}; color:#fff;
         display:flex; flex-direction:column; justify-content:space-between;
-        padding:95px 70px 150px 70px;
+        padding:95px 70px 160px 70px;
       }}
       .top-row {{ display:flex; justify-content:space-between; align-items:center; }}
       .cat-badge {{
         background:{theme['badge_bg']}; color:{theme['badge_txt']}; padding:12px 36px; border-radius:40px;
         font-size:32px; font-weight:700; box-shadow:0 8px 25px rgba(0,0,0,0.45);
       }}
-      .center-card {{
-        background:rgba(0, 0, 0, 0.48); border:3px solid {theme['primary']};
-        border-radius:36px; padding:55px 45px; text-align:center;
-        box-shadow:0 25px 60px rgba(0,0,0,0.6); backdrop-filter:blur(10px);
-      }}
-      .circle-frame {{
-        width:210px; height:210px; border-radius:50%; overflow:hidden;
-        border:5px solid {theme['primary']}; margin:0 auto 32px auto; box-shadow:0 12px 30px rgba(0,0,0,0.5);
-      }}
-      .circle-frame img {{ width:100%; height:100%; object-fit:cover; }}
-      .single-quote {{
-        font-size:{v_sz}px; font-weight:700; color:{theme['secondary']}; line-height:1.42;
-        text-shadow:0 4px 16px rgba(0,0,0,0.8);
-      }}
-      .highlight {{ color:{theme['primary']}; }}
-      .bar {{ width:320px; height:5px; background:{theme['accent']}; margin:30px auto; border-radius:4px; }}
-      .a-name {{ font-size:42px; font-weight:700; color:{theme['primary']}; }}
-      .a-role {{ font-size:28px; color:#f0f0f0; margin-top:6px; }}
     </style></head><body>
       <div class="top-row">
         <div class="cat-badge">✦ {content['category']}</div>
         {DRISHTYKON_EYE_SVG}
       </div>
-      <div class="center-card">
-        <div class="circle-frame"><img src="{bg_url}"/></div>
-        <div class="single-quote">
-          “<span class="highlight">{content['part1']} {content['part2']}</span> {content['part3']} {content['part4']}”
-        </div>
-        <div class="bar"></div>
-        <div class="a-name">- {content['author']}</div>
-        <div class="a-role">{content['role']}</div>
-      </div>
-      <div style="height:50px;"></div>
+      {inner_card}
+      <div style="height:40px;"></div>
     </body></html>"""
 
     orbs_html = "".join([
         f'<div style="position:absolute; left:{random.randint(3,94)}%; top:{random.randint(3,94)}%; '
-        f'width:{random.randint(14,42)}px; height:{random.randint(14,42)}px; border-radius:50%; '
+        f'width:{random.randint(14,44)}px; height:{random.randint(14,44)}px; border-radius:50%; '
         f'background:{random.choice([theme["primary"], theme["accent"], "#ffffff"])}; '
-        f'opacity:{random.uniform(0.22,0.55):.2f}; filter:blur(4px); box-shadow:0 0 18px {theme["orb_col"]};"></div>'
-        for _ in range(40)
+        f'opacity:{random.uniform(0.25,0.58):.2f}; filter:blur(4px); box-shadow:0 0 18px {theme["orb_col"]};"></div>'
+        for _ in range(42)
     ])
     part_html = f"""<!DOCTYPE html><html><body style="width:1080px;height:1920px;background:transparent;margin:0;overflow:hidden;">{orbs_html}</body></html>"""
 
@@ -740,53 +835,18 @@ async def render_reel_layers(content, theme, font_obj, bg_img_path):
         await page.screenshot(path="v_part.png", omit_background=True)
         await browser.close()
 
-def generate_soft_melodic_music(filename, duration_sec):
-    sample_rate = 44100
-    t = np.linspace(0, duration_sec, int(sample_rate * duration_sec), endpoint=False)
-    chords = [
-        (261.63, 329.63, 392.00, 493.88),
-        (220.00, 261.63, 329.63, 392.00),
-        (174.61, 220.00, 261.63, 349.23),
-        (196.00, 246.94, 293.66, 392.00)
-    ]
-    audio = np.zeros_like(t)
-    seg_len = duration_sec / len(chords)
-    for idx, (f1, f2, f3, f4) in enumerate(chords):
-        mask = (t >= idx * seg_len) & (t < (idx + 1) * seg_len)
-        lt = t[mask] - idx * seg_len
-        env = np.sin(np.pi * lt / seg_len) ** 0.5
-        wave_seg = (
-            np.sin(2 * np.pi * f1 * lt) * 0.30 +
-            np.sin(2 * np.pi * f2 * lt) * 0.25 +
-            np.sin(2 * np.pi * f3 * lt) * 0.20 +
-            np.sin(2 * np.pi * f4 * lt) * 0.12
-        ) * env
-        audio[mask] = wave_seg
+async def build_musical_bengali_reel(content, theme, font_obj, v_style_idx, music_idx, bg_img_path, output_mp4="reel_video.mp4"):
+    await render_reel_layers(content, theme, font_obj, v_style_idx, bg_img_path)
 
-    fade_in = np.minimum(1.0, t / 1.5)
-    fade_out = np.minimum(1.0, (duration_sec - t) / 1.5)
-    audio = audio * fade_in * fade_out * 2200.0
-    pcm = np.clip(audio, -32767, 32767).astype(np.int16)
+    # রিলস মনিটাইজেশন ও ওয়াচ-টাইমের জন্য আদর্শ দৈর্ঘ্য (১১ থেকে ১৪ সেকেন্ড)
+    duration = round(random.uniform(11.0, 14.0), 2)
+    generate_standard_music_track("music.wav", duration, music_idx)
 
-    with wave.open(filename, 'w') as wf:
-        wf.setparams((1, 2, sample_rate, len(pcm), 'NONE', 'not compressed'))
-        wf.writeframes(pcm.tobytes())
-
-async def build_alive_bengali_reel(content, theme, font_obj, bg_img_path, output_mp4="reel_video.mp4"):
-    await render_reel_layers(content, theme, font_obj, bg_img_path)
-    await generate_calm_natural_voice(content["voice_script"], "voice.mp3")
-
-    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", "voice.mp3"], capture_output=True, text=True)
-    duration = max(9.0, float(probe.stdout.strip()) + 2.2) if probe.stdout.strip() else 13.0
-    generate_soft_melodic_music("ambient.wav", duration)
-
-    # হেক্স কোডের (#) বদলে ১০০% নিরাপদ FFmpeg কালার নেইম (theme['bar_col']) ব্যবহার করা হয়েছে
     filter_complex = (
         f"[0:v]scale=1380:2450,zoompan=z='min(zoom+0.00065,1.25)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=25[bg];"
         f"[bg][2:v]overlay=x='sin(t*1.4)*30':y='mod(t*55,1920)-960'[bg_fx];"
         f"[bg_fx][1:v]overlay=0:0[vid_ov];"
-        f"[3:a]adelay=500|500,volume=1.75[v_aud];[4:a]volume=0.14[m_aud];"
-        f"[v_aud][m_aud]amix=inputs=2:duration=longest,asplit=2[a_wave][a_out];"
+        f"[3:a]volume=1.4,asplit=2[a_wave][a_out];"
         f"[a_wave]showwaves=s=660x90:mode=cline:rate=25:colors={theme['wave_col']},format=yuva420p[waves];"
         f"[vid_ov][waves]overlay=(W-w)/2:1710[v_wave];"
         f"color=c={theme['bar_col']}:s=1080x16:d={duration:.2f}[bar];"
@@ -798,7 +858,7 @@ async def build_alive_bengali_reel(content, theme, font_obj, bg_img_path, output
         "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_bg.png",
         "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_ov.png",
         "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_part.png",
-        "-i", "voice.mp3", "-i", "ambient.wav",
+        "-i", "music.wav",
         "-filter_complex", filter_complex, "-map", "[v_final]", "-map", "[a_out]",
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k", "-shortest", output_mp4
@@ -807,17 +867,13 @@ async def build_alive_bengali_reel(content, theme, font_obj, bg_img_path, output
         subprocess.run(cmd, check=True)
     except Exception as e:
         print(f"Primary FFmpeg filter note ({e}), running ultra-safe fallback render...")
-        fallback_filter = (
-            f"[0:v][1:v]overlay=0:0[v_final];"
-            f"[2:a]adelay=500|500,volume=1.75[v_aud];[3:a]volume=0.14[m_aud];"
-            f"[v_aud][m_aud]amix=inputs=2:duration=longest[a_out]"
-        )
+        fallback_filter = "[0:v][1:v]overlay=0:0[v_final]"
         fallback_cmd = [
             "ffmpeg", "-y",
             "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_bg.png",
             "-loop", "1", "-t", f"{duration:.2f}", "-i", "v_ov.png",
-            "-i", "voice.mp3", "-i", "ambient.wav",
-            "-filter_complex", fallback_filter, "-map", "[v_final]", "-map", "[a_out]",
+            "-i", "music.wav",
+            "-filter_complex", fallback_filter, "-map", "[v_final]", "-map", "2:a",
             "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-shortest", output_mp4
         ]
@@ -864,7 +920,7 @@ def post_video_to_facebook(video_path, description_text):
     raise RuntimeError("Failed to publish video to Facebook.")
 
 # ==========================================
-# ১১. মেইন রানার (একবার টেক্সট ও টপিকভিত্তিক হ্যাশট্যাগ)
+# ১১. মেইন রানার (সবকিছু র‍্যান্ডমাইজড)
 # ==========================================
 async def main():
     state = load_state()
@@ -873,6 +929,8 @@ async def main():
     cat_idx = (state.get("cat_index", 0) + random.randint(1, len(CATEGORIES) - 1)) % len(CATEGORIES)
     style_idx = (state.get("style_index", 0) + random.randint(1, 5)) % 6
     theme_idx = (state.get("theme_index", 0) + random.randint(1, len(VIBRANT_THEMES) - 1)) % len(VIBRANT_THEMES)
+    music_idx = (state.get("music_index", 0) + random.randint(1, len(MUSIC_STYLES) - 1)) % len(MUSIC_STYLES)
+    v_style_idx = (state.get("v_style_index", 0) + 1) % 4
     font_obj = random.choice(BENGALI_FONTS)
     post_type = state.get("post_type", "photo")
 
@@ -884,7 +942,6 @@ async def main():
     content = generate_unique_content(category_obj, history)
     save_to_history(content["quote"])
 
-    # পোস্টের টাইটেলে/ক্যাপশনে এখন আর ফটোকার্ডের বাণী দ্বিতীয়বার রিপিট হবে না, এবং টপিক অনুযায়ী হ্যাশট্যাগ বসবে
     emojis = ["✨", "🌿", "🤍", "🌙", "🌸", "💫"]
     full_caption = (
         f"{content['caption']} {random.choice(emojis)}\n\n"
@@ -899,7 +956,7 @@ async def main():
         next_type = "video"
     else:
         bg_path = download_relevant_image(content["img_keyword"], "video_bg.jpg", 1080, 1920)
-        vid_out = await build_alive_bengali_reel(content, theme_obj, font_obj, bg_path)
+        vid_out = await build_musical_bengali_reel(content, theme_obj, font_obj, v_style_idx, music_idx, bg_path)
         post_video_to_facebook(vid_out, full_caption)
         next_type = "photo"
 
@@ -907,7 +964,9 @@ async def main():
         "post_type": next_type,
         "cat_index": cat_idx,
         "style_index": style_idx,
-        "theme_index": theme_idx
+        "theme_index": theme_idx,
+        "music_index": music_idx,
+        "v_style_index": v_style_idx
     })
     print("Workflow completed successfully!")
 
