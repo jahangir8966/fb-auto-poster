@@ -27,18 +27,15 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-beng fonts-noto-core librubberband-dev rubberband-cli
+          sudo apt-get install -y ffmpeg fonts-beng fonts-noto-core
 
       - name: Install Python Packages & Playwright
         run: |
           pip install --upgrade pip
-          pip install requests playwright edge-tts gradio_client numpy scipy
+          pip install requests playwright numpy
           playwright install --with-deps chromium
 
       - name: Run Auto Poster Script
-        env:
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
         run: python auto_poster.py
 
       - name: Save History and State to GitHub
@@ -46,4 +43,4 @@ jobs:
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Action"
           git add posted_history.txt state_tracker.json || true
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update history & state" && git pull --rebase origin main && git push origin HEAD:main) || (git pull --rebase origin master && git push origin HEAD:master) || true 
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update history & state" && git pull --rebase origin main && git push origin HEAD:main) || (git pull --rebase origin master && git push origin HEAD:master) || true
