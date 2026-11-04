@@ -27,18 +27,21 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-beng fonts-noto-core
+          sudo apt-get install -y ffmpeg fonts-beng fonts-noto-core librubberband-dev rubberband-cli
 
       - name: Install Python Packages & Playwright
         run: |
           pip install --upgrade pip
-          pip install requests playwright edge-tts
+          pip install requests playwright edge-tts gradio_client numpy scipy
           playwright install --with-deps chromium
 
       - name: Run Auto Poster Script
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
         run: python auto_poster.py
 
-      - name: Save History and State to GitHub (Conflict-Free)
+      - name: Save History and State to GitHub
         run: |
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Action"
