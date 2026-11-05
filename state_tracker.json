@@ -1,8 +1,8 @@
 {
-  "post_type": "photo",
-  "cat_index": 0,
-  "style_index": 5,
-  "theme_index": 2,
-  "music_index": 2,
-  "v_style_index": 0
+  "post_type": "video",
+  "cat_index": 4,
+  "style_index": 2,
+  "theme_index": 1,
+  "music_index": 4,
+  "v_style_index": 1
 }
