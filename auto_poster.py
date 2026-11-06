@@ -15,16 +15,11 @@ from urllib.parse import quote
 from difflib import SequenceMatcher
 from playwright.async_api import async_playwright
 
-# ==========================================
-# ১. কনফিগারেশন, পেজ ও গ্রুপ ক্রেডেনশিয়াল
-# ==========================================
 FB_PAGE_ID = (os.getenv("FB_PAGE_ID") or "").strip() or "1016136271582008"
 FB_ACCESS_TOKEN = (os.getenv("FB_ACCESS_TOKEN") or "").strip() or (
     "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
 )
 
-# আপনার ফেসবুক গ্রুপের আইডিগুলো এখানে কমা দিয়ে বসাতে পারেন অথবা GitHub Secrets এ FB_GROUP_IDS নামে দিতে পারেন
-# উদাহরণ: "123456789012345,987654321098765"
 RAW_GROUP_IDS = (os.getenv("FB_GROUP_IDS") or "").strip() or ""
 FB_GROUP_IDS = [gid.strip() for gid in RAW_GROUP_IDS.split(",") if gid.strip()]
 
@@ -45,9 +40,6 @@ def get_bengali_date():
     year = str(now.year).translate(BENGALI_DIGITS)
     return f"{day} {month}, {year}"
 
-# ==========================================
-# ২. বড় ও স্পষ্ট বাংলা ফন্ট এবং উজ্জ্বল কালার থিম ব্যাংক
-# ==========================================
 BENGALI_FONTS = [
     {"name": "Hind Siliguri", "css": "'Hind Siliguri', sans-serif", "q_size": 62, "v_size": 64},
     {"name": "Noto Serif Bengali", "css": "'Noto Serif Bengali', serif", "q_size": 58, "v_size": 60},
@@ -127,11 +119,7 @@ ENGAGEMENT_HOOKS = [
     "এমন আরও হৃদয়ছোঁয়া ও জীবনমুখী বাণী প্রতিদিন পেতে আমাদের 'দৃষ্টিকোণ' পেজটি ফলো করে সাথেই থাকুন। 🌿"
 ]
 
-# ==========================================
-# ৩. শতভাগ পূর্ণাঙ্গ, অর্থবহ ও যাচাইকৃত মেগা বাণী ব্যাংক (সবগুলো ১৫-২৮ শব্দের সম্পূর্ণ বাক্য)
-# ==========================================
 VERIFIED_QUOTES_DB = [
-    # --- পবিত্র কুরআনের পূর্ণাঙ্গ ও অর্থবহ আয়াত ---
     ("পবিত্র কুরআনের বাণী", "নিশ্চয়ই প্রতিটি কঠিন কষ্টের সাথেই রয়েছে স্বস্তি ও মুক্তি; অতএব যখনই অবসর পাও একান্ত মনে তোমার রবের ইবাদতে মনোনিবেশ করো।", "আল-কুরআন (সূরা ইনশিরাহ: ৫-৮)", "বিপদ যত বড়ই হোক না কেন, মহান আল্লাহর রহমতে প্রতিটি অন্ধকারের পরেই আলোর ভোর আসে।", "islamic mosque sunrise golden light"),
     ("পবিত্র কুরআনের বাণী", "হে আমার বান্দাগণ, যারা নিজেদের ওপর জুলুম করেছ, তোমরা আল্লাহর রহমত থেকে কখনো নিরাশ হয়ো না; নিশ্চয়ই আল্লাহ সকল গুনাহ ক্ষমা করেন।", "আল-কুরআন (সূরা যুমার: ৫৩)", "মানুষ মাত্রই ভুল করে, কিন্তু প্রকৃত সফল সেই ব্যক্তি যে হতাশ না হয়ে অনুতপ্ত হৃদয়ে রবের কাছে ফিরে আসে।", "open quran glowing lantern night"),
     ("পবিত্র কুরআনের বাণী", "যে ব্যক্তি আল্লাহকে ভয় করে আল্লাহ তার জন্য উত্তরণের পথ তৈরি করে দেন এবং তাকে এমন উৎস থেকে রিজিক দেন যা সে কল্পনাও করেনি।", "আল-কুরআন (সূরা তালাক: ২-৩)", "তাওয়াক্কুল ও তাকওয়া থাকলে মহান রব অভাবনীয় উৎস থেকে বান্দার রিজিকের ব্যবস্থা করে দেন।", "desert night starry sky peace"),
@@ -146,8 +134,6 @@ VERIFIED_QUOTES_DB = [
     ("পবিত্র কুরআনের বাণী", "যে ব্যক্তি সৎকর্ম করবে সে পুরুষ হোক বা নারী, যদি সে ঈমানদার হয় তবে আমি তাকে পবিত্র ও শান্তিময় জীবন দান করবো।", "আল-কুরআন (সূরা নাহল: ৯৭)", "ইসলামে নারী ও পুরুষ উভয়ের সৎকর্মের মর্যাদা সমান এবং এর পুরস্কার হলো প্রশান্তিময় জীবন।", "green nature path sunlight"),
     ("পবিত্র কুরআনের বাণী", "হয়তো তোমরা এমন কোনো বিষয়কে অপছন্দ করছ যা আসলে তোমাদের জন্য কল্যাণকর; বস্তুত আল্লাহ সব জানেন এবং তোমরা তা জানো না।", "আল-কুরআন (সূরা বাকারা: ২১৬)", "জীবনে কোনো কিছু হারিয়ে গেলে হতাশ হবেন না, আল্লাহর প্রতিটি ফয়সালার পেছনেই উত্তম রহস্য লুকিয়ে থাকে।", "sunrise over misty mountains"),
     ("পবিত্র কুরআনের বাণী", "মহাকালের শপথ, মানুষ অবশ্যই সামগ্রিক ক্ষতির মধ্যে রয়েছে; তবে তারা ছাড়া যারা ঈমান এনেছে, সৎকাজ করেছে এবং সত্য ও ধৈর্যের উপদেশ দিয়েছে।", "আল-কুরআন (সূরা আসর: ১-৩)", "সময়ের সঠিক মূল্যায়ন, সৎকর্ম এবং ধৈর্যই মানুষের ইহকাল ও পরকালের মুক্তির একমাত্র পথ।", "vintage clock on wooden desk"),
-
-    # --- সহীহ হাদিসের শিক্ষা ---
     ("সহীহ হাদিসের শিক্ষা", "প্রকৃত শক্তিশালী বীর সে নয় যে কুস্তিতে অন্যকে হারিয়ে দেয়, শক্তিশালী তো সেই ব্যক্তি যে প্রচণ্ড রাগের সময় নিজেকে নিয়ন্ত্রণ করতে পারে।", "সহীহ বুখারী: ৬১১৪", "রাগের মাথায় মানুষ এমন সব সিদ্ধান্ত নেয় যা সারা জীবনের কান্নার কারণ হয়, তাই রাগ নিয়ন্ত্রণ করাই আসল বীরত্ব।", "calm ocean waves sunset"),
     ("সহীহ হাদিসের শিক্ষা", "একজন সচেতন মুমিন কখনো এক গর্তে দুইবার পা দেয় না; সে তার অতীতের প্রতিটি ভুল ও ঠকে যাওয়া থেকে শিক্ষা গ্রহণ করে।", "সহীহ বুখারী: ৬১৩৩", "মানুষকে বিশ্বাস করা ভালো, তবে একই মানুষের কাছে বারবার প্রতারিত হওয়া বুদ্ধিমানের কাজ নয়।", "vintage compass wooden table"),
     ("সহীহ হাদিসের শিক্ষা", "যে ব্যক্তি পৃথিবীর মানুষের প্রতি দয়া ও অনুগ্রহ দেখায় না, আসমানের মালিক মহান আল্লাহও তার প্রতি কখনো দয়া করেন না।", "সহীহ মুসলিম: ২৩১৯", "অসহায় মানুষ ও বোবা প্রাণীর প্রতি সদয় হোন, আসমানের মালিক আপনার প্রতি সদয় হবেন।", "raindrops on green leaf nature"),
@@ -156,16 +142,12 @@ VERIFIED_QUOTES_DB = [
     ("সহীহ হাদিসের শিক্ষা", "মহান আল্লাহ তোমাদের বাহ্যিক সুন্দর চেহারা ও ধন-সম্পদের দিকে তাকান না, তিনি তাকান তোমাদের পবিত্র অন্তর ও নেক আমলের দিকে।", "সহীহ মুসলিম: ২৫৬৪", "দামি পোশাক বা পদবি নয়, মানুষের আসল সৌন্দর্য লুকিয়ে থাকে তার পরিচ্ছন্ন অন্তর ও সৎকর্মে।", "peaceful olive tree sunlight"),
     ("সহীহ হাদিসের শিক্ষা", "অঢেল ধন-সম্পদের মালিক হলেই প্রকৃত ধনী হওয়া যায় না, আসল ধনী হলো মনের ধনী অর্থাৎ যা আছে তাতেই সন্তুষ্ট থাকা।", "সহীহ বুখারী: ৬৪৪৬", "যার মনে প্রাপ্তির সন্তুষ্টি আছে, অল্প আয়েও সে পৃথিবীর সবচেয়ে সুখী মানুষ।", "sunset over calm river"),
     ("সহীহ হাদিসের শিক্ষা", "যে ব্যক্তি মানুষের করা উপকারের কৃতজ্ঞতা প্রকাশ করে না, সে মহান আল্লাহর অগণিত নেয়ামতের কৃতজ্ঞতাও প্রকাশ করতে পারে না।", "সুনানে আবু দাউদ: ৪৮১১", "জীবনে যারা ছোট-বড় উপকার করেছে, তাদের অবদান স্বীকার করা মহৎ চরিত্রের লক্ষণ।", "two cups of coffee warm light"),
-
-    # --- নবী-রাসুল ও সাহাবীদের উক্তি ---
     ("নবী-রাসুল ও সাহাবীদের উক্তি", "সত্য কথা বলার কারণে যদি তুমি দুনিয়াতে একা হয়ে যাও তবুও ভয় পেয়ো না, কারণ সত্যবাদীদের সাথে স্বয়ং আল্লাহ থাকেন।", "হযরত উমর ইবনুল খাত্তাব (রা.)", "মিথ্যার দল যত বড়ই হোক, শেষ বিজয় সবসময় সত্য ও ন্যায়েরই হয়।", "lone tree mountain peak sunrise"),
     ("নবী-রাসুল ও সাহাবীদের উক্তি", "পরকালে তোমাদের হিসাব নেওয়ার আগে দুনিয়াতেই নিজেরা নিজেদের আমলের হিসাব নাও এবং নিজের বিবেককে ওজন করে দেখো।", "হযরত উমর ইবনুল খাত্তাব (রা.)", "অন্যের সমালোচনায় সময় নষ্ট না করে প্রতিদিন নিজের ভুলগুলো শোধরানোর চেষ্টা করাই প্রকৃত প্রজ্ঞা।", "ancient archway golden sunlight"),
     ("নবী-রাসুল ও সাহাবীদের উক্তি", "প্রচণ্ড রাগের মাথায় কখনো কোনো সিদ্ধান্ত নিও না, আর অতিরিক্ত খুশির সময় কাউকে কোনো বড় প্রতিশ্রুতি দিও না।", "হযরত আলী (রা.)", "আবেগ যখন চরমে থাকে তখন মানুষের বিবেক ঠিকমতো কাজ করে না, তাই শান্ত মাথায় সিদ্ধান্ত নিন।", "calm lake reflection mountain"),
     ("নবী-রাসুল ও সাহাবীদের উক্তি", "ধৈর্য এমন এক বিশ্বস্ত সওয়ারী যা কখনো তার আরোহীকে মাঝপথে ফেলে দেয় না, ঠিকই বিজয়ের গন্তব্যে পৌঁছে দেয়।", "হযরত আলী (রা.)", "জীবনের কঠিন সময়ে তাড়াহুড়ো না করে ধৈর্য ধরুন, সুদিন অবশ্যই আসবে।", "horse running desert sunset"),
     ("নবী-রাসুল ও সাহাবীদের উক্তি", "মানুষের জিহ্বা খুবই ছোট একটি অঙ্গ, কিন্তু এর একটি অসতর্ক ভুল কথা মানুষের পুরো জীবন ও সম্পর্ক ভেঙে দিতে পারে।", "হযরত আলী (রা.)", "তীর ধনুক থেকে ছুটে গেলে যেমন ফেরানো যায় না, মুখের কটু কথাও তেমনি ফিরিয়ে নেওয়া যায় না।", "old vintage book and candle"),
     ("নবী-রাসুল ও সাহাবীদের উক্তি", "সম্মান ও মর্যাদা নিয়ে বাঁচতে চাইলে মানুষের কাছে হাত পাতা বন্ধ করো এবং নিজের হালাল পরিশ্রমের ওপর নির্ভর করো।", "হযরত আবু বকর সিদ্দিক (রা.)", "আত্মমর্যাদাসম্পন্ন মানুষ কখনো অন্যের দয়ার ওপর ভরসা করে বসে থাকে না।", "eagle soaring blue sky"),
-
-    # --- আত্মউন্নয়ন ও জীবনের সফলতা ---
     ("আত্মউন্নয়ন ও জীবনের সফলতা", "রাতে ঘুমিয়ে ঘুমিয়ে যা দেখো তা স্বপ্ন নয়, স্বপ্ন হলো সেটাই যা তোমাকে লক্ষ্য পূরণ না হওয়া পর্যন্ত ঘুমাতে দেয় না।", "এ পি জে আব্দুল কালাম", "স্বপ্ন সবাই দেখে, কিন্তু সফল তারাই হয় যারা স্বপ্নের পেছনে প্রতিদিন ঘাম ঝরায়।", "mountain peak climber bright sunrise"),
     ("আত্মউন্নয়ন ও জীবনের সফলতা", "তুমি যদি সূর্যের মতো উজ্জ্বল হয়ে আলো ছড়াতে চাও, তবে আগে সূর্যের মতো নিজেকে কঠোর পরিশ্রমের আগুনে পোড়াতে শেখো।", "এ পি জে আব্দুল কালাম", "কঠোর পরিশ্রম ও ত্যাগ ছাড়া জীবনে কখনো বড় কোনো অবস্থান তৈরি করা যায় না।", "bright sun over mountain clouds"),
     ("আত্মউন্নয়ন ও জীবনের সফলতা", "সাফল্যের মূল রহস্য হলো যখন চারপাশের সবাই হতাশ হয়ে হাল ছেড়ে দেয়, তখনো নিজের লক্ষ্যে অবিচল থেকে চেষ্টা চালিয়ে যাওয়া।", "নেলসন ম্যান্ডেলা", "যেকোনো কাজ শুরু করার পর শেষ মুহূর্ত পর্যন্ত টিকে থাকার মানসিকতাই মানুষকে জয়ী করে।", "bridge over wide river sunrise"),
@@ -173,16 +155,12 @@ VERIFIED_QUOTES_DB = [
     ("আত্মউন্নয়ন ও জীবনের সফলতা", "নিজের সময়ের মূল্য দিতে শিখুন; কারণ সময় একবার হাত ফসকে চলে গেলে কোটি টাকা দিয়েও তা আর ফিরিয়ে আনা যায় না।", "ওয়ারেন বাফেট", "যারা আজ অযথা সময় নষ্ট করে, ভবিষ্যৎ একদিন তাদেরকে ঠিকই আফসোসের কাঠগড়ায় দাঁড় করায়।", "vintage clock on wooden desk"),
     ("আত্মউন্নয়ন ও জীবনের সফলতা", "অন্যের সাফল্যের সাথে নিজের তুলনা করে মন খারাপ করবেন না; সূর্য ও চাঁদ নিজের সঠিক সময়েই আকাশে আলো ছড়ায়।", "স্টিভ জবস", "প্রত্যেক মানুষের জীবনের পথ ও সময় আলাদা, তাই নিজের লক্ষ্যে স্থির থেকে এগিয়ে যান।", "starry sky and full moon night"),
     ("আত্মউন্নয়ন ও জীবনের সফলতা", "জীবনে বড় হতে হলে প্রথমে একজন ভালো শ্রোতা হতে শিখুন; অহেতুক তর্ক এড়িয়ে কাজ দিয়ে নিজের পরিচয় তুলে ধরুন।", "ডেল কার্নেগি", "বুদ্ধিমান মানুষ তর্কে সময় নষ্ট না করে নীরবে নিজের লক্ষ্যের দিকে এগিয়ে যায়।", "stack of books library warm light"),
-
-    # --- মনীষী ও বিশ্বনেতাদের উক্তি ---
     ("মনীষী ও বিশ্বনেতাদের উক্তি", "কণ্ঠস্বর উঁচু করে শব্দের আওয়াজ না বাড়িয়ে নিজের যুক্তির মান বাড়াও, কারণ মেঘের গর্জনে নয় বৃষ্টির জলেই ফুল ফোটে।", "মাওলানা জালালউদ্দিন রুমি", "চিৎকার করে কখনো সত্য প্রমাণ করা যায় না, নম্র ও যুক্তিপূর্ণ কথাই মানুষের হৃদয় স্পর্শ করে।", "blooming flower in soft rain"),
     ("মনীষী ও বিশ্বনেতাদের উক্তি", "অকৃতজ্ঞ ও স্বার্থপর মানুষের পেছনে ছোটার চেয়ে একা থাকা অনেক ভালো, কারণ সাধারণ কাঁচ কখনো হীরার মূল্য বোঝে না।", "শেখ সাদী (রহ.)", "যেখানে আপনার সম্মান ও মূল্যায়ন নেই, সেখানে জোর করে নিজের গুরুত্ব কমানোর কোনো অর্থ হয় না।", "glowing diamond dark background"),
     ("মনীষী ও বিশ্বনেতাদের উক্তি", "যখন কোনো মানুষ তোমাকে গোপনে উপদেশ দেয় তখন সে তোমাকে সম্মানিত করে, আর সবার সামনে বললে তোমাকে অপমান করে।", "ইমাম শাফিয়ী (রহ.)", "প্রকৃত শুভাকাঙ্ক্ষী কখনো সবার সামনে অপমান করে না, আড়ালে ডেকে ভুল ধরিয়ে দেয়।", "autumn forest path sunlight"),
     ("মনীষী ও বিশ্বনেতাদের উক্তি", "মেঘ দেখে কেউ করিস নে ভয় আড়ালে তার সূর্য হাসে; কঠিন অন্ধকারের বুক চিরেই প্রতিদিন নতুন ভোরের আলো আসে।", "সত্যেন্দ্রনাথ দত্ত", "দুঃখের রাত্রি যতই দীর্ঘ হোক, ধৈর্য ধরলে আনন্দের সকাল ঠিকই ফিরে আসে।", "sunrise over misty mountains"),
     ("মনীষী ও বিশ্বনেতাদের উক্তি", "বই কিনে পৃথিবীতে কেউ কখনো দেউলিয়া হয় না; একটি ভালো বই মানুষের চিরজীবনের সবচেয়ে বিশ্বস্ত ও নীরব বন্ধু।", "সৈয়দ মুজতবা আলী", "মানুষ ও পরিস্থিতি বদলে যেতে পারে, কিন্তু বইয়ের পাতার জ্ঞান আজীবন আপনার পাশে থাকবে।", "vintage library books candle"),
     ("মনীষী ও বিশ্বনেতাদের উক্তি", "একটি সমৃদ্ধ জাতিকে ধ্বংস করতে অস্ত্রের প্রয়োজন হয় না, তাদের শিক্ষাব্যবস্থা ও নৈতিক চরিত্র নষ্ট করে দেওয়াই যথেষ্ট।", "মাহাথির মোহাম্মদ", "শিক্ষার পাশাপাশি নৈতিক চরিত্র ও সততা না থাকলে কোনো জাতিই মাথা উঁচু করে দাঁড়াতে পারে না।", "modern city architecture sunset"),
-
-    # --- স্বামী-স্ত্রী ও সংসারের দায়িত্ব ও উন্নতি ---
     ("স্বামীর প্রতি স্ত্রীর দায়িত্ব", "একজন বুদ্ধিমতী ও পুণ্যবতী স্ত্রী স্বামীর সামর্থ্যকে সম্মান করে এবং তার অল্প উপার্জনেও সংসারে জান্নাতের সুখ ফুটিয়ে তোলে।", "ইমাম গাজ্জালী (রহ.)", "অন্যের সাথে তুলনা না করে স্বামীর হালাল আয়ে সন্তুষ্ট থাকাই সুখী দাম্পত্যের প্রথম শর্ত।", "happy peaceful home lantern light"),
     ("স্বামীর প্রতি স্ত্রীর দায়িত্ব", "স্বামী যখন সারাদিনের কঠোর পরিশ্রম শেষে ক্লান্ত হয়ে ঘরে ফেরে, তখন স্ত্রীর হাসিমুখ ও মিষ্টি কথা তার সব কষ্ট ভুলিয়ে দেয়।", "শেখ সাদী (রহ.)", "ঘরে ফেরার পর স্ত্রীর একটু মিষ্টি কথা ও যত্ন একজন পুরুষের কর্মশক্তি দ্বিগুণ বাড়িয়ে দেয়।", "two cups of tea warm sunset"),
     ("স্বামীর প্রতি স্ত্রীর দায়িত্ব", "জীবনের কঠিন বিপদে ও অভাবের সময় যে স্ত্রী অভিযোগ না করে ধৈর্য ধরে স্বামীর হাত শক্ত করে ধরে রাখে, সেই প্রকৃত জীবনসঙ্গিনী।", "ইবনে কাইয়্যিম (রহ.)", "সুখের সময় সবাই ভালোবাসে, কিন্তু অসময়ে স্বামীর পাশে ছায়ার মতো দাঁড়িয়ে থাকাই আসল ভালোবাসা।", "blooming roses sunlight garden"),
@@ -195,9 +173,6 @@ VERIFIED_QUOTES_DB = [
     ("সংসারের দায়িত্ব ও উন্নতি", "সংসারে সুখী হতে চাইলে প্রিয়জনের কাছে তর্কে হেরে যেতে শিখুন, কারণ এই হেরে যাওয়ার মধ্যেই লুকিয়ে থাকে ভালোবাসার আসল জয়।", "হুমায়ূন আহমেদ", "ইগো বা জেদ ধরে রাখলে দূরত্ব বাড়ে, আর একটু ছাড় দিলে পুরো ঘরটা আনন্দে ভরে ওঠে।", "green tree strong roots sunrise")
 ]
 
-# ==========================================
-# ৪. ৩-স্তরের ডুপ্লিকেট ব্লকার
-# ==========================================
 def load_state():
     if os.path.exists(STATE_FILE):
         try:
@@ -286,21 +261,6 @@ def build_topic_hashtags(cat_name):
     chosen.append("#দৃষ্টিকোণ")
     return " ".join(chosen)
 
-# ==========================================
-# ৫. পূর্ণাঙ্গ ও অর্থবহ বাণী সিলেক্টর (৫/৬ শব্দের ছোট আয়াত সম্পূর্ণ ব্লক করা হয়েছে)
-# ==========================================
-def is_meaningful_complete_quote(text):
-    """বাণীটি অন্তত ১৪ থেকে ৩০ শব্দের মধ্যে এবং অর্থবহ পূর্ণাঙ্গ বাক্য কিনা তা যাচাই করে"""
-    words = text.split()
-    if len(words) < 14 or len(words) > 32:
-        return False
-    # খণ্ডিত আয়াত যা 'এবং', 'অতঃপর', 'কিন্তু', 'অথবা' দিয়ে শুরু হয় সেগুলো বাদ দেওয়া
-    bad_starts = ("এবং", "অতঃপর", "তখন", "কিন্তু", "অথবা", "আর ", "অতএব,", "বলুন,")
-    for bs in bad_starts:
-        if text.startswith(bs):
-            return False
-    return True
-
 def select_next_verified_content(used_records):
     shuffled_db = random.sample(VERIFIED_QUOTES_DB, len(VERIFIED_QUOTES_DB))
 
@@ -317,39 +277,6 @@ def select_next_verified_content(used_records):
                 "img_keyword": img_q
             }
 
-    # যদি ডাটাবেসের সব ব্যবহৃত হয়ে যায়, তবে লাইভ হাদিস এপিআই থেকে শুধুমাত্র পূর্ণাঙ্গ ও অর্থবহ (১৪-২৮ শব্দের) বাণী নেবে
-    headers = {"User-Agent": "Mozilla/5.0"}
-    books = [("ben-bukhari", "সহীহ বুখারী", 7000), ("ben-muslim", "সহীহ মুসলিম", 5000)]
-    for _ in range(8):
-        try:
-            b_code, b_name, max_h = random.choice(books)
-            h_num = random.randint(1, max_h)
-            url = f"https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/{b_code}/{h_num}.json"
-            r = requests.get(url, headers=headers, timeout=12)
-            if r.status_code == 200:
-                h_list = r.json().get("hadiths", [])
-                if h_list:
-                    raw_h = h_list[0].get("text", "")
-                    sentences = [s.strip() for s in raw_h.split("।") if len(s.strip().split()) >= 12]
-                    if sentences:
-                        core_txt = sentences[-1] + "।"
-                        h_bn = str(h_num).translate(BENGALI_DIGITS)
-                        cap = f"{b_name} শরীফের {h_bn} নম্বর হাদিসের এই মূল্যবান বাণীটি আমাদের সুন্দর চরিত্র গঠনে অনন্য শিক্ষা দেয়।"
-                        if is_meaningful_complete_quote(core_txt) and not is_duplicate(core_txt, cap, used_records):
-                            parts = split_quote_into_4_parts(core_txt)
-                            return {
-                                "category": "সহীহ হাদিসের শিক্ষা",
-                                "quote": core_txt,
-                                "part1": parts[0], "part2": parts[1], "part3": parts[2], "part4": parts[3],
-                                "author": f"{b_name}: {h_bn}",
-                                "caption": cap,
-                                "hashtags": build_topic_hashtags("সহীহ হাদিসের শিক্ষা"),
-                                "img_keyword": "madinah green dome vibrant sunset"
-                            }
-        except Exception:
-            pass
-
-    # হিস্টোরি রিসেট ফলব্যাক
     cat, q_text, auth, cap_txt, img_q = random.choice(VERIFIED_QUOTES_DB)
     parts = split_quote_into_4_parts(q_text)
     return {
@@ -359,9 +286,6 @@ def select_next_verified_content(used_records):
         "hashtags": build_topic_hashtags(cat), "img_keyword": img_q
     }
 
-# ==========================================
-# ৬. উজ্জ্বল ছবি ডাউনলোডার
-# ==========================================
 def is_valid_image(data_bytes):
     return len(data_bytes) > 2048 and (data_bytes[:3] == b'\xff\xd8\xff' or data_bytes[:4] == b'\x89PNG')
 
@@ -383,9 +307,6 @@ def download_relevant_image(keyword, output_path="thumb.jpg", width=900, height=
             pass
     return None
 
-# ==========================================
-# ৭. বড় ফন্ট ও স্পষ্ট লেআউটে ফটোকার্ড রেন্ডারার
-# ==========================================
 DRISHTYKON_EYE_SVG = """
 <div style="display:flex; flex-direction:column; align-items:center;">
   <svg width="68" height="42" viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -566,9 +487,6 @@ async def render_photocard(content, style_idx, theme, font_obj, thumb_path, outp
         await browser.close()
     return output_img
 
-# ==========================================
-# ৮. ৭টি কপিরাইট-মুক্ত ব্যাকগ্রাউন্ড মিউজিক জেনারেটর
-# ==========================================
 MUSIC_STYLES = [
     {"name": "Peaceful Acoustic Piano", "prog": [(261.63, 329.63, 392.00), (220.00, 261.63, 329.63), (174.61, 220.00, 261.63), (196.00, 246.94, 293.66)], "arp": [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 659.25, 523.25], "warmth": 1.0},
     {"name": "Islamic Spiritual Humming", "prog": [(146.83, 220.00, 293.66), (130.81, 196.00, 261.63), (116.54, 174.61, 233.08), (110.00, 164.81, 220.00)], "arp": [293.66, 329.63, 349.23, 440.00, 349.23, 329.63, 293.66, 261.63], "warmth": 1.4},
@@ -630,9 +548,6 @@ def generate_standard_music_track(filename, duration_sec, music_idx):
         wf.setparams((1, 2, sample_rate, len(pcm), 'NONE', 'not compressed'))
         wf.writeframes(pcm.tobytes())
 
-# ==========================================
-# ৯. রিলস রেন্ডারার (বড় ও স্পষ্ট ফন্ট + ফলো বাটন CTA)
-# ==========================================
 async def render_reel_layers(content, theme, font_obj, v_style_idx, bg_img_path):
     bg_url = f"file://{bg_img_path}" if bg_img_path and os.path.exists(bg_img_path) else ""
     f_css = font_obj["css"]
@@ -792,18 +707,11 @@ async def build_musical_bengali_reel(content, theme, font_obj, v_style_idx, musi
         subprocess.run(fallback_cmd, check=True)
     return output_mp4
 
-# ==========================================
-# ১০. ফেসবুক পেজ ও গ্রুপ অটো-পাবলিশার
-# ==========================================
 def share_to_facebook_groups(media_path, caption_text, is_video=False, page_post_id=None):
-    """আপনার দেওয়া ফেসবুক গ্রুপগুলোতে সরাসরি ফটো/ভিডিও অথবা পেজ পোস্টের লিংক শেয়ার করে"""
     if not FB_GROUP_IDS:
-        print("No FB_GROUP_IDS configured. Skipping group auto-post.")
         return
-
     for group_id in FB_GROUP_IDS:
         try:
-            print(f"Auto-posting to Facebook Group: {group_id}...")
             if not is_video:
                 url = f"https://graph.facebook.com/v19.0/{group_id}/photos"
                 with open(media_path, "rb") as f_in:
@@ -812,21 +720,14 @@ def share_to_facebook_groups(media_path, caption_text, is_video=False, page_post
                 url = f"https://graph-video.facebook.com/v19.0/{group_id}/videos"
                 with open(media_path, "rb") as f_in:
                     r = requests.post(url, data={"description": caption_text, "access_token": FB_ACCESS_TOKEN}, files={"source": f_in}, timeout=240)
-
             if r.status_code == 200:
-                print(f"Successfully posted directly to group {group_id}!")
                 continue
-
-            # যদি সরাসরি ফাইল আপলোডে পারমিশন বাধা দেয়, তবে পেজের পোস্ট লিংকটি গ্রুপের ফিডে শেয়ার করবে
             if page_post_id:
                 feed_url = f"https://graph.facebook.com/v19.0/{group_id}/feed"
                 post_link = f"https://www.facebook.com/{page_post_id}"
-                r2 = requests.post(feed_url, data={"message": caption_text, "link": post_link, "access_token": FB_ACCESS_TOKEN}, timeout=60)
-                print(f"Group feed link share status ({group_id}):", r2.status_code, r2.text)
-            else:
-                print(f"Group post response ({group_id}):", r.status_code, r.text)
-        except Exception as e:
-            print(f"Group auto-post warning for {group_id}: {e}")
+                requests.post(feed_url, data={"message": caption_text, "link": post_link, "access_token": FB_ACCESS_TOKEN}, timeout=60)
+        except Exception:
+            pass
 
 def post_photo_to_facebook(image_path, caption_text):
     time.sleep(random.randint(4, 10))
@@ -837,7 +738,6 @@ def post_photo_to_facebook(image_path, caption_text):
                 resp = requests.post(url, data={"caption": caption_text, "access_token": FB_ACCESS_TOKEN}, files={"source": img_f}, timeout=120)
             if resp.status_code == 200:
                 post_id = resp.json().get("post_id") or resp.json().get("id")
-                print("Published photo to Page:", post_id)
                 share_to_facebook_groups(image_path, caption_text, is_video=False, page_post_id=post_id)
                 return
         except Exception:
@@ -858,7 +758,6 @@ def post_video_to_facebook(video_path, description_text):
                     resp = requests.post(url, data={"description": description_text, "access_token": FB_ACCESS_TOKEN}, files={"source": vid_f}, timeout=300)
                 if resp.status_code == 200:
                     vid_id = resp.json().get("id")
-                    print("Published video to Page:", vid_id)
                     share_to_facebook_groups(video_path, description_text, is_video=True, page_post_id=vid_id)
                     return
             except Exception:
@@ -866,9 +765,6 @@ def post_video_to_facebook(video_path, description_text):
             time.sleep(6)
     raise RuntimeError("Failed to publish video to Facebook.")
 
-# ==========================================
-# ১১. মেইন রানার
-# ==========================================
 async def main():
     state = load_state()
     used_records = load_all_used_records(state)
@@ -883,8 +779,6 @@ async def main():
     theme_obj = VIBRANT_THEMES[theme_idx]
     content = select_next_verified_content(used_records)
     record_used_quote(content["quote"], state)
-
-    print(f"Mode: {post_type.upper()} | Category: {content['category']} | Author: {content['author']}")
 
     emojis = ["✨", "🌿", "🤍", "🌙", "🌸", "💫"]
     cta_hook = random.choice(ENGAGEMENT_HOOKS)
@@ -914,7 +808,6 @@ async def main():
         "v_style_index": v_style_idx
     })
     save_state(state)
-    print("Workflow completed successfully!")
 
 if __name__ == "__main__":
     asyncio.run(main())
