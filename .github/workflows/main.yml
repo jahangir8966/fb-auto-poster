@@ -32,7 +32,7 @@ jobs:
       - name: Install Python Packages & Playwright
         run: |
           pip install --upgrade pip
-          pip install requests playwright numpy
+          pip install requests playwright numpy edge-tts
           playwright install --with-deps chromium
 
       - name: Run Auto Poster Script
