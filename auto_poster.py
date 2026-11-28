@@ -235,7 +235,6 @@ def build_hashtags(cat_name):
     return " ".join(tags)
 
 def clean_point_prefix(text):
-    """পয়েন্টের শুরুতে অপ্রয়োজনীয় 'প্রথমত', 'এক', '১.' থাকলে পরিষ্কার করে যাতে ডাবল না হয়"""
     return re.sub(r'^(প্রথমত|দ্বিতীয়ত|তৃতীয়ত|এক|দুই|তিন|[১২৩123])[\s,।:\-\.]*', '', text.strip()).strip()
 
 # ==========================================
@@ -485,7 +484,7 @@ def prepare_soft_bg_music(duration_sec, state, output_audio="soft_bgm.m4a"):
     return output_audio
 
 # ==========================================
-# ৭. ৩টি ভিন্ন ডিজাইনের টাইপিং রিলস ওভারলে জেনারেটর
+# ৭. ৩টি ভিন্ন ডিজাইনের রিলস ওভারলে (স্পষ্ট থাম্বনেইল + টাইপিং অ্যানিমেশন)
 # ==========================================
 DRISHTYKON_EYE_SVG = """
 <div style="display:flex; flex-direction:column; align-items:center;">
@@ -505,15 +504,14 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
     v_sz = font_obj["v_size"]
     bn_nums = ["১", "২", "৩"]
 
-    # ৩টি ভিন্ন স্ট্যান্ডার্ড রিলস ডিজাইন
     if layout_style == 0:
-        center_css = "text-align:center; padding:55px 40px; background:radial-gradient(circle, rgba(0,0,0,0.74) 0%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 100%); border-radius:36px;"
+        center_css = "text-align:center; padding:55px 40px; background:radial-gradient(circle, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.28) 72%, rgba(0,0,0,0) 100%); border-radius:36px;"
         badge_css = f"display:inline-block; width:96px; height:96px; line-height:96px; border-radius:50%; background:{theme['primary']}; color:{theme['badge_txt']}; font-size:50px; font-weight:700; margin-bottom:32px; box-shadow:0 8px 25px rgba(0,0,0,0.65);"
     elif layout_style == 1:
-        center_css = f"text-align:center; padding:60px 48px; background:rgba(10,15,28,0.72); border:2px solid rgba(255,255,255,0.2); border-top:8px solid {theme['primary']}; border-radius:28px; box-shadow:0 20px 55px rgba(0,0,0,0.75);"
+        center_css = f"text-align:center; padding:60px 48px; background:rgba(10,15,28,0.76); border:2px solid rgba(255,255,255,0.22); border-top:8px solid {theme['primary']}; border-radius:28px; box-shadow:0 20px 55px rgba(0,0,0,0.75);"
         badge_css = f"display:inline-block; padding:8px 36px; border-radius:40px; background:{theme['primary']}; color:{theme['badge_txt']}; font-size:38px; font-weight:700; margin-bottom:30px;"
     else:
-        center_css = f"text-align:left; padding:55px 50px; background:linear-gradient(90deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.42) 100%); border-left:10px solid {theme['primary']}; border-radius:20px;"
+        center_css = f"text-align:left; padding:55px 50px; background:linear-gradient(90deg, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.45) 100%); border-left:10px solid {theme['primary']}; border-radius:20px;"
         badge_css = f"display:inline-block; width:86px; height:86px; line-height:86px; text-align:center; border-radius:18px; background:{theme['primary']}; color:{theme['badge_txt']}; font-size:46px; font-weight:700; margin-bottom:28px;"
 
     base_html = f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
@@ -527,11 +525,11 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
       }}
       .top {{ display:flex; justify-content:space-between; align-items:center; }}
       .cat {{
-        background:rgba(0,0,0,0.65); border:2px solid {theme['primary']}; color:{theme['primary']};
+        background:rgba(0,0,0,0.68); border:2px solid {theme['primary']}; color:{theme['primary']};
         padding:10px 28px; border-radius:40px; font-size:28px; font-weight:700;
       }}
       .mini-hook {{
-        max-width:740px; background:rgba(0,0,0,0.65); border-left:6px solid {theme['primary']};
+        max-width:740px; background:rgba(0,0,0,0.68); border-left:6px solid {theme['primary']};
         padding:12px 22px; border-radius:12px; font-size:26px; font-weight:700; color:{theme['primary']};
       }}
       .center-wrap {{ {center_css} }}
@@ -541,8 +539,12 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
         color:#ffffff; text-shadow:0 5px 22px rgba(0,0,0,0.98), 0 2px 6px rgba(0,0,0,0.98);
       }}
       .hook-text {{
-        font-size:{v_sz+6}px; font-weight:700; line-height:1.4;
-        color:{theme['primary']}; text-shadow:0 5px 22px rgba(0,0,0,0.98);
+        font-size:{v_sz+8}px; font-weight:700; line-height:1.38;
+        color:{theme['primary']}; text-shadow:0 6px 24px rgba(0,0,0,0.98), 0 2px 8px rgba(0,0,0,0.98);
+      }}
+      .hook-bar {{
+        width:140px; height:6px; background:{theme['accent']};
+        margin:34px auto 0 auto; border-radius:4px;
       }}
       .active-word {{ color:{theme['primary']}; }}
       .cursor {{ color:{theme['accent']}; font-weight:700; margin-left:4px; }}
@@ -588,25 +590,41 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
             if not words:
                 continue
 
-            typing_window = max(0.8, seg_dur - 0.55)
-            hold_tail = max(0.35, seg_dur - typing_window)
-            weights = [max(2, len(w)) for w in words]
-            total_w = sum(weights)
-
             top_html = f'<div class="mini-hook">{script["hook"]}</div>' if seg_type == "point" else f'<div class="cat">✦ {script["category"]}</div>'
             badge_label = f"পয়েন্ট {badge_num}" if (badge_num and layout_style == 1) else badge_num
             badge_html = f'<div class="num-badge">{badge_label}</div>' if badge_num else ''
             txt_class = "hook-text" if seg_type == "hook" else "typing-text"
 
+            # হুক অংশে ০.০০ সেকেন্ড থেকেই পুরো শিরোনাম দেখাবে যাতে ফেসবুক থাম্বনেইল সবসময় সুন্দর ও স্পষ্ট হয়
+            if seg_type == "hook":
+                display_html = f'“{text}”<div class="hook-bar"></div>'
+                await page.evaluate(
+                    """([tHtml, bHtml, dHtml, tCls]) => {
+                        document.getElementById('top-left').outerHTML = tHtml.replace('<div ', '<div id="top-left" ');
+                        document.getElementById('badge-slot').innerHTML = bHtml;
+                        const slot = document.getElementById('text-slot');
+                        slot.className = tCls;
+                        slot.innerHTML = dHtml;
+                    }""",
+                    [top_html, badge_html, display_html, txt_class]
+                )
+                png_path = os.path.abspath(f"ov_frames/f_{frame_counter:04d}.png")
+                await page.screenshot(path=png_path, omit_background=True)
+                frame_counter += 1
+                concat_entries.append((png_path, max(0.5, seg_dur)))
+                continue
+
+            # পয়েন্ট ১, ২, ৩ এবং ক্লোজিং অংশে শব্দে শব্দে টাইপিং অ্যানিমেশন চলবে
+            typing_window = max(0.8, seg_dur - 0.55)
+            hold_tail = max(0.35, seg_dur - typing_window)
+            weights = [max(2, len(w)) for w in words]
+            total_w = sum(weights)
+
             for wi in range(len(words)):
                 is_last_word = (wi == len(words) - 1)
                 prev_part = " ".join(words[:wi])
                 curr_word = words[wi]
-
-                if seg_type == "hook":
-                    display_html = f"{prev_part} {curr_word}".strip()
-                else:
-                    display_html = f'{prev_part} <span class="active-word">{curr_word}</span>'.strip()
+                display_html = f'{prev_part} <span class="active-word">{curr_word}</span>'.strip()
 
                 if not is_last_word:
                     display_html += '<span class="cursor">|</span>'
@@ -731,7 +749,6 @@ async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_p
     q_sz = font_obj["q_size"]
 
     if layout_style == 0:
-        # ডিজাইন ১: ক্লাসিক এডিটোরিয়াল বটম গ্রেডিয়েন্ট
         html_code = f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
         <style>
           * {{ box-sizing:border-box; margin:0; padding:0; }}
@@ -756,7 +773,6 @@ async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_p
           </div>
         </body></html>"""
     elif layout_style == 1:
-        # ডিজাইন ২: সেন্টার্ড গ্লাসমরফিজম কার্ড
         html_code = f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
         <style>
           * {{ box-sizing:border-box; margin:0; padding:0; }}
@@ -781,7 +797,6 @@ async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_p
           <div class="bot-brand">দৃষ্টিকোণ</div>
         </body></html>"""
     else:
-        # ডিজাইন ৩: স্প্লিট মডার্ন ম্যাগাজিন (উপরে ছবি, নিচে সলিড থিম কালার)
         html_code = f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
         <style>
           * {{ box-sizing:border-box; margin:0; padding:0; }}
