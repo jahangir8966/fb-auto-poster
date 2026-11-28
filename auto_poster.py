@@ -4,6 +4,7 @@ import glob
 import json
 import time
 import wave
+import base64
 import random
 import hashlib
 import asyncio
@@ -13,7 +14,6 @@ import subprocess
 import edge_tts
 import numpy as np
 from urllib.parse import quote
-from difflib import SequenceMatcher
 from playwright.async_api import async_playwright
 
 # ==========================================
@@ -48,53 +48,56 @@ def get_bengali_date():
     return f"{day} {month}, {year}"
 
 # ==========================================
-# ২. ফন্ট, থিম, ভয়েস ও টপিক লিস্ট
+# ২. ফন্ট, থিম, স্টুডিও ভয়েস ও টপিক লিস্ট
 # ==========================================
 BENGALI_FONTS = [
-    {"name": "Hind Siliguri", "css": "'Hind Siliguri', sans-serif", "q_size": 58, "v_size": 64},
-    {"name": "Noto Serif Bengali", "css": "'Noto Serif Bengali', serif", "q_size": 56, "v_size": 60},
-    {"name": "Tiro Bangla", "css": "'Tiro Bangla', serif", "q_size": 58, "v_size": 62}
+    {"name": "Hind Siliguri", "css": "'Hind Siliguri', sans-serif", "q_size": 58, "v_size": 62},
+    {"name": "Noto Serif Bengali", "css": "'Noto Serif Bengali', serif", "q_size": 56, "v_size": 58},
+    {"name": "Tiro Bangla", "css": "'Tiro Bangla', serif", "q_size": 58, "v_size": 60}
 ]
 
 VIBRANT_THEMES = [
-    {"name": "Gold & Midnight", "primary": "#ffea00", "secondary": "#ffffff", "accent": "#ff4d6d", "badge_bg": "#ffea00", "badge_txt": "#1e1b4b", "bar_col": "yellow"},
-    {"name": "Amber & Ocean", "primary": "#ffbe0b", "secondary": "#ffffff", "accent": "#00f5d4", "badge_bg": "#ffbe0b", "badge_txt": "#00253b", "bar_col": "gold"},
+    {"name": "Gold & Midnight", "primary": "#ffea00", "secondary": "#ffffff", "accent": "#00f5d4", "badge_bg": "#ffea00", "badge_txt": "#1e1b4b", "bar_col": "yellow"},
+    {"name": "Amber & Ocean", "primary": "#ffbe0b", "secondary": "#ffffff", "accent": "#38bdf8", "badge_bg": "#ffbe0b", "badge_txt": "#00253b", "bar_col": "gold"},
     {"name": "Cyan & Royal", "primary": "#00f5d4", "secondary": "#ffffff", "accent": "#ffbe0b", "badge_bg": "#00f5d4", "badge_txt": "#10002b", "bar_col": "cyan"},
-    {"name": "Crimson & Gold", "primary": "#fde047", "secondary": "#ffffff", "accent": "#38bdf8", "badge_bg": "#fde047", "badge_txt": "#450a0a", "bar_col": "yellow"}
+    {"name": "Warm Gold", "primary": "#fde047", "secondary": "#ffffff", "accent": "#f472b6", "badge_bg": "#fde047", "badge_txt": "#450a0a", "bar_col": "yellow"}
 ]
 
-BANGLA_VOICES = [
-    "bn-BD-PradeepNeural",   # গম্ভীর ও শান্ত বাংলাদেশি পুরুষ কণ্ঠ
-    "bn-BD-NabanitaNeural"   # কোমল ও স্পষ্ট বাংলাদেশি নারী কণ্ঠ
+# গুগল জেমিনি স্টুডিও ভয়েস (আবেগ, গাম্ভীর্য ও স্বাভাবিক সুরের জন্য সেরা)
+GEMINI_STUDIO_VOICES = [
+    ("Charon", "deep, calm, emotionally resonant male storyteller"),
+    ("Orus", "warm, serious, thoughtful male narrator"),
+    ("Aoede", "gentle, soulful, expressive female storyteller"),
+    ("Kore", "clear, warm, heartfelt female narrator")
 ]
 
 REEL_3POINT_TOPICS = [
     ("মধ্যবিত্তের বাস্তবতা", "মধ্যবিত্ত ঘরের বড় ছেলেদের যে ৩টি নীরব কষ্ট কেউ কখনো বুঝতে পারে না"),
     ("পারিবারিক বন্ধন", "সংসারে শান্তি ধরে রাখার ৩টি সহজ নিয়ম যা অনেকেই মানতে ভুলে যায়"),
-    ("মানব চরিত্র", "কোন ৩টি লক্ষণ দেখলে বুঝবেন কাছের মানুষটি আসলেই আপনার ভালো চায়"),
+    ("মানব চরিত্র", "যে ৩টি লক্ষণ দেখলে বোঝা যায় কাছের মানুষটি আসলেই আপনার ভালো চায়"),
     ("জীবনের উপলব্ধি", "বয়স ২৫ পার হওয়ার পর জীবনের যে ৩টি কঠিন সত্য মানুষ বুঝতে শুরু করে"),
     ("প্রবাস জীবন", "প্রবাসী মানুষদের যে ৩টি ত্যাগ দেশে থাকা অনেকেই কখনো জানতে পারে না"),
     ("ইসলামিক জীবনবোধ", "মানসিক অশান্তি দূর করার ৩টি কার্যকরী ইসলামিক অভ্যাস"),
     ("পারিবারিক বন্ধন", "বিয়ের পর একজন মেয়ের জীবনের যে ৩টি পরিবর্তন কেউ মুখে বলে না"),
     ("মানব চরিত্র", "যে ৩টি কথা কখনোই কাউকে বিশ্বাস করে বলা উচিত নয়"),
     ("কর্মজীবন ও স্বপ্ন", "নিজের পায়ে দাঁড়াতে চাইলে যে ৩টি অভ্যাস আজই বদলানো জরুরি"),
-    ("সময় ও পরিবর্তন", "স্কুল-কলেজ ছাড়ার পর বন্ধুত্বের যে ৩টি পরিবর্তন আমাদের নীরবে কাঁদায়"),
-    ("পারিবারিক বন্ধন", "বৃদ্ধ বয়সে মা-বাবার যে ৩টি ছোট চাহিদা সন্তানের পূরণ করা উচিত"),
+    ("সময় ও পরিবর্তন", "স্কুল-কলেজ ছাড়ার পর বন্ধুত্বের যে ৩টি পরিবর্তন আমাদের নীরবে ভাবায়"),
+    ("পারিবারিক বন্ধন", "বৃদ্ধ বয়সে মা-বাবার যে ৩টি ছোট চাহিদা সন্তানের বোঝা উচিত"),
     ("জীবনের উপলব্ধি", "জীবনে বারবার ঠকা থেকে বাঁচতে যে ৩টি শিক্ষা মনে রাখা দরকার"),
     ("মধ্যবিত্তের বাস্তবতা", "অভাবের দিনে মানুষের যে ৩টি আসল রূপ চোখের সামনে ভেসে ওঠে"),
-    ("ইসলামিক জীবনবোধ", "রিজিকে বরকত বাড়ানোর ৩টি সহজ ও পরীক্ষিত আমল"),
+    ("ইসলামিক জীবনবোধ", "রিজিকে বরকত বাড়ানোর ৩টি সহজ ও সুন্দর আমল"),
     ("জীবনের উপলব্ধি", "রাগের মাথায় কখনো যে ৩টি কাজ করা উচিত নয়")
 ]
 
-PHOTO_QUESTION_TOPICS = [
-    ("পারিবারিক আলোচনা", "সংসারে শান্তি ধরে রাখার জন্য টাকা বেশি জরুরি, নাকি একে অপরের প্রতি সম্মান?"),
-    ("জীবনের প্রশ্ন", "একজন মানুষের আসল চরিত্র কখন সবচেয়ে ভালো চেনা যায়—বিপদের দিনে, নাকি তার হাতে ক্ষমতা এলে?"),
+PHOTO_REFLECTION_TOPICS = [
+    ("পারিবারিক ভাবনা", "সংসারে শান্তি ধরে রাখার জন্য টাকা বেশি জরুরি, নাকি একে অপরের প্রতি সম্মান?"),
+    ("জীবনের উপলব্ধি", "একজন মানুষের আসল চরিত্র কখন সবচেয়ে ভালো চেনা যায়—বিপদের দিনে, নাকি তার হাতে ক্ষমতা এলে?"),
     ("মধ্যবিত্তের গল্প", "মধ্যবিত্ত পরিবারের সবচেয়ে বড় চাপ কোনটি—সমাজের কথা, নাকি ভবিষ্যতের দুশ্চিন্তা?"),
-    ("সম্পর্কের বাস্তবতা", "পুরনো কোনো সম্পর্ক নষ্ট হয়ে গেলে কি আবার সুযোগ দেওয়া উচিত, নাকি নীরবে সরে আসা ভালো?"),
-    ("সময় ও পরিবর্তন", "বড় হয়ে যাওয়ার পর শৈশবের কোন জিনিসটি আপনার আজও সবচেয়ে বেশি মনে পড়ে?"),
-    ("মানসিক শান্তি", "কেউ অকারণে অপমান করলে চুপ করে সরে আসা কি দুর্বলতা, নাকি বুদ্ধিমত্তা?"),
-    ("প্রবাস ও পরিবার", "দেশের বাইরে গিয়ে বেশি টাকা উপার্জন, নাকি দেশে পরিবারের পাশে থেকে অল্প আয়ে থাকা—কোনটি ভালো?"),
-    ("ইসলামিক ভাবনা", "মন খুব অস্থির হয়ে পড়লে কোন কাজটি আপনাকে সবচেয়ে বেশি মানসিক প্রশান্তি দেয়?")
+    ("সম্পর্কের বাস্তবতা", "পুরনো কোনো সম্পর্ক ভেঙে গেলে কি আবার সুযোগ দেওয়া উচিত, নাকি নীরবে সরে আসা ভালো?"),
+    ("সময় ও স্মৃতি", "বড় হয়ে যাওয়ার পর শৈশবের কোন জিনিসটি আজও সবচেয়ে বেশি মনে পড়ে?"),
+    ("মানসিক শান্তি", "কেউ অকারণে অপমান করলে চুপ করে সরে আসা কি দুর্বলতা, নাকি পরিণত বুদ্ধিমত্তা?"),
+    ("প্রবাস ও পরিবার", "দেশের বাইরে গিয়ে বেশি টাকা উপার্জন, নাকি দেশে পরিবারের পাশে থেকে অল্প আয়ে থাকা—কোনটি বেশি প্রশান্তির?"),
+    ("ইসলামিক ভাবনা", "মন খুব অস্থির হয়ে পড়লে কোন কাজটি মানুষের হৃদয়ে সবচেয়ে বেশি প্রশান্তি এনে দেয়?")
 ]
 
 CATEGORY_HASHTAGS = {
@@ -109,7 +112,7 @@ CATEGORY_HASHTAGS = {
 }
 
 # ==========================================
-# ৩. স্টেট, মিডিয়া রোটেশন ও ডুপ্লিকেট চেকার
+# ৩. স্টেট, মিডিয়া রোটেশন ও হিস্টোরি
 # ==========================================
 def load_state():
     if os.path.exists(STATE_FILE):
@@ -192,7 +195,7 @@ def build_hashtags(cat_name):
     return " ".join(tags)
 
 # ==========================================
-# ৪. Gemini AI (৩-পয়েন্ট রিলস স্ক্রিপ্ট ও আলোচনামূলক ফটোকার্ড)
+# ৪. Gemini AI (১০০% Bait-Free স্ক্রিপ্ট ও ফটোকার্ড)
 # ==========================================
 def call_gemini_json(prompt):
     if not GEMINI_API_KEY:
@@ -210,7 +213,7 @@ def call_gemini_json(prompt):
             if r.status_code == 200:
                 raw = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
                 raw = re.sub(r'^```json\s*|\s*```$', '', raw).strip()
-                print(f"Gemini AI response received via {model_name}")
+                print(f"Gemini script received via {model_name}")
                 return json.loads(raw)
             else:
                 print(f"Gemini error ({model_name}): {r.status_code}")
@@ -226,20 +229,21 @@ def generate_3point_reel_script(state, used_records):
 
     recent_list = "\n".join([f"- {rec.split('|||')[-1][:70]}" for rec in used_records[-30:]]) or "কোনোটিই নয়"
 
-    prompt = f"""আপনি বাংলাদেশের জনপ্রিয় ফেসবুক পেজ 'দৃষ্টিকোণ'-এর একজন দক্ষ রিলস স্ক্রিপ্ট লেখক।
+    prompt = f"""আপনি বাংলাদেশের জনপ্রিয় ফেসবুক পেজ 'দৃষ্টিকোণ'-এর একজন অত্যন্ত রুচিশীল ও আবেগী বাংলা গল্পকথক।
 ক্যাটাগরি: {cat_name}
 বিষয়: {topic_idea}
 
-একটি ২৫ থেকে ৩০ সেকেন্ডের ভয়েসওভার রিলসের জন্য নিচের নিয়মে একদম নতুন ও হৃদয়ছোঁয়া বাংলা স্ক্রিপ্ট লিখুন:
-১. hook: প্রথম ৩ সেকেন্ডে দর্শককে আটকে রাখার মতো একটি আকর্ষণীয় শিরোনাম (সর্বোচ্চ ৯-১২ শব্দ)।
-২. points: ঠিক ৩টি সংক্ষিপ্ত ও বাস্তবমুখী পয়েন্টের লিস্ট। প্রতিটি পয়েন্ট ১১ থেকে ১৬ শব্দের মধ্যে হবে এবং সহজ স্বাভাবিক বাংলায় লিখবেন যাতে ভয়েসওভারে শুনতে খুব সুন্দর লাগে। (কোনো স্ল্যাশ `/` ব্যবহার করবেন না, স্বাভাবিক শালীন শব্দ ব্যবহার করুন)।
-৩. cta: শেষের প্রশ্ন যাতে মানুষ কমেন্ট করে (যেমন: "এর মধ্যে কোনটি আপনার সাথে মিলে গেছে? কমেন্টে ১, ২ না ৩ লিখে জানান।")।
-৪. caption: ফেসবুকে দেওয়ার জন্য ২ লাইনের একটি সুন্দর ক্যাপশন।
-৫. নিচের সম্প্রতি ব্যবহৃত শিরোনামগুলোর সাথে যেন হুবহু মিল না থাকে:
+একটি ২৫ থেকে ৩০ সেকেন্ডের ভয়েসওভার রিলসের জন্য নিচের নিয়ম মেনে সম্পূর্ণ নতুন বাংলা স্ক্রিপ্ট লিখুন:
+১. hook: প্রথম ৩ সেকেন্ডে দর্শকের মন ছুঁয়ে যাওয়ার মতো গভীর ও আকর্ষণীয় শিরোনাম (সর্বোচ্চ ৮-১২ শব্দ)।
+২. points: ঠিক ৩টি সংক্ষিপ্ত ও হৃদয়ছোঁয়া বাস্তবমুখী পয়েন্ট। প্রতিটি পয়েন্ট ১০ থেকে ১৫ শব্দের মধ্যে হবে এবং স্বাভাবিক কথ্য-সাধু মিশ্রিত সাবলীল বাংলায় লিখবেন যাতে ভয়েসওভারে আবেগ ফুটে ওঠে।
+৩. closing: শেষের জন্য ১ বাক্যের একটি গভীর ও ভাবনা জাগানো খোলামেলা প্রশ্ন বা উপলব্ধি (যেমন: "বাস্তব জীবনে এমন মুহূর্তে আপনি নিজেকে কীভাবে সামলান?")।
+৪. কঠোর নিষেধাজ্ঞা (Bait-Free): স্ক্রিপ্ট বা ক্যাপশনের কোথাও "কমেন্ট করুন", "কমেন্টে জানান", "১, ২, ৩ লিখুন", "শেয়ার করুন", "লাইক দিন" বা "ফলো করুন" জাতীয় কোনো শব্দ ভুলেও ব্যবহার করবেন না।
+৫. caption: ফেসবুক পোস্টের জন্য ২ লাইনের শান্ত ও গভীর অনুভূতিমূলক ক্যাপশন।
+৬. নিচের সম্প্রতি ব্যবহৃত শিরোনামগুলোর সাথে যেন মিল না থাকে:
 {recent_list}
 
 শুধুমাত্র এই JSON ফরম্যাটে উত্তর দিন:
-{{"hook": "...", "points": ["...", "...", "..."], "cta": "...", "caption": "..."}}"""
+{{"hook": "...", "points": ["...", "...", "..."], "closing": "...", "caption": "..."}}"""
 
     obj = call_gemini_json(prompt)
     if obj and isinstance(obj.get("points"), list) and len(obj["points"]) >= 3:
@@ -247,39 +251,39 @@ def generate_3point_reel_script(state, used_records):
             "category": cat_name,
             "hook": obj["hook"].strip(),
             "points": [p.strip() for p in obj["points"][:3]],
-            "cta": obj.get("cta", "এর মধ্যে কোনটি আপনার সাথে মিলে গেছে? কমেন্টে ১, ২ না ৩ লিখুন।").strip(),
+            "closing": obj.get("closing", "জীবনের এই নীরব বাস্তবতাগুলো কি কখনো আপনার ভাবনাকে নাড়া দিয়েছে?").strip(),
             "caption": obj.get("caption", obj["hook"]).strip(),
             "hashtags": build_hashtags(cat_name)
         }
 
-    # ব্যাকআপ ৩-পয়েন্ট স্ক্রিপ্ট
     return {
         "category": cat_name,
-        "hook": "জীবনে মানসিক শান্তি ধরে রাখার ৩টি সহজ উপায়",
+        "hook": "জীবনে মানসিক শান্তি ধরে রাখার তিনটি সহজ উপায়",
         "points": [
             "অন্যের জীবনের সাথে নিজের জীবনের তুলনা করা আজই বন্ধ করে দিন।",
             "সব তর্কে জেতার চেষ্টা না করে কখনো কখনো নীরব থাকতে শিখুন।",
             "যা আছে তাতেই শুকরিয়া আদায় করে প্রতিদিন একটু একটু করে এগিয়ে যান।"
         ],
-        "cta": "এর মধ্যে কোনটি আপনার কাছে সবচেয়ে জরুরি মনে হয়? কমেন্টে ১, ২ না ৩ লিখুন।",
-        "caption": "মানসিক শান্তিই জীবনের সবচেয়ে বড় সম্পদ।",
+        "closing": "মানসিক প্রশান্তির চেয়ে বড় সম্পদ এই পৃথিবীতে আর কী হতে পারে?",
+        "caption": "অস্থির এই সময়ে একটুখানি মানসিক শান্তিই সবচেয়ে বড় আশ্রয়।",
         "hashtags": build_hashtags(cat_name)
     }
 
 def generate_discussion_photocard_content(state, used_records):
-    idx = state.get("photo_topic_index", 0) % len(PHOTO_QUESTION_TOPICS)
-    cat_name, topic_idea = PHOTO_QUESTION_TOPICS[idx]
-    state["photo_topic_index"] = (idx + 1) % len(PHOTO_QUESTION_TOPICS)
+    idx = state.get("photo_topic_index", 0) % len(PHOTO_REFLECTION_TOPICS)
+    cat_name, topic_idea = PHOTO_REFLECTION_TOPICS[idx]
+    state["photo_topic_index"] = (idx + 1) % len(PHOTO_REFLECTION_TOPICS)
 
-    prompt = f"""আপনি বাংলাদেশের জনপ্রিয় ফেসবুক পেজ 'দৃষ্টিকোণ'-এর কন্টেন্ট ক্রিয়েটর।
+    prompt = f"""আপনি বাংলাদেশের ফেসবুক পেজ 'দৃষ্টিকোণ'-এর একজন রুচিশীল লেখক।
 ক্যাটাগরি: {cat_name}
 মূল ভাবনা: {topic_idea}
 
-ফেসবুকে প্রচুর কমেন্ট ও আলোচনা তৈরি করার জন্য ১টি হৃদয়ছোঁয়া বাস্তবমুখী প্রশ্ন তৈরি করুন:
-১. question: ১৬ থেকে ২৪ শব্দের মধ্যে একটি স্পষ্ট ও ভাবনা জাগানো বাংলা প্রশ্ন।
-২. subtext: প্রশ্নটির নিচে ছোট করে দেওয়ার জন্য ১ লাইনের ছোট্ট অনুপ্রেরণা (৬-১০ শব্দ, যেমন: আপনার বাস্তব অভিজ্ঞতা কমেন্টে জানান)।
-৩. caption: ফেসবুক পোস্টের জন্য ২ লাইনের আকর্ষণীয় ক্যাপশন।
-৪. img_keyword: ব্যাকগ্রাউন্ড ছবির জন্য ২-৩ শব্দের ইংরেজি কিওয়ার্ড (যেমন: sunset city rain)।
+একটি গভীর ভাবনা জাগানো ফটোকার্ডের জন্য নিচের নিয়মে লেখা তৈরি করুন:
+১. question: ১৫ থেকে ২২ শব্দের মধ্যে একটি স্পষ্ট ও হৃদয়ছোঁয়া বাংলা প্রশ্ন বা উপলব্ধি।
+২. subtext: প্রশ্নটির নিচে দেওয়ার জন্য ৬-১০ শব্দের একটি শান্ত ও অর্থবহ লাইন।
+৩. caption: ফেসবুকে দেওয়ার জন্য ২ লাইনের রুচিশীল ক্যাপশন।
+৪. কঠোর নিষেধাজ্ঞা (Bait-Free): কোথাও "কমেন্ট করুন", "কমেন্টে জানান", "শেয়ার করুন" বা "ফলো করুন" লিখবেন না।
+৫. img_keyword: ব্যাকগ্রাউন্ড ছবির জন্য ২-৩ শব্দের ইংরেজি কিওয়ার্ড।
 
 শুধুমাত্র এই JSON ফরম্যাটে উত্তর দিন:
 {{"question": "...", "subtext": "...", "caption": "...", "img_keyword": "..."}}"""
@@ -289,7 +293,7 @@ def generate_discussion_photocard_content(state, used_records):
         return {
             "category": cat_name,
             "question": obj["question"].strip(),
-            "subtext": obj.get("subtext", "আপনার বাস্তব অভিজ্ঞতা কমেন্টে লিখে জানান 👇").strip(),
+            "subtext": obj.get("subtext", "সময়ের সাথে মানুষের ভাবনাগুলোও বদলে যায়।").strip(),
             "caption": obj.get("caption", obj["question"]).strip(),
             "img_keyword": obj.get("img_keyword", "moody sunset evening").strip(),
             "hashtags": build_hashtags(cat_name)
@@ -298,14 +302,14 @@ def generate_discussion_photocard_content(state, used_records):
     return {
         "category": cat_name,
         "question": topic_idea,
-        "subtext": "আপনার বাস্তব অভিজ্ঞতা কমেন্টে লিখে জানান 👇",
+        "subtext": "সময়ের সাথে মানুষের দৃষ্টিভঙ্গিও বদলে যায়।",
         "caption": topic_idea,
         "img_keyword": "moody evening sky",
         "hashtags": build_hashtags(cat_name)
     }
 
 # ==========================================
-# ৫. বাংলা ভয়েসওভার জেনারেটর (edge-tts) ও অডিও মিক্সিং
+# ৫. গুগল স্টুডিও-গ্রেড ন্যাচারাল ভয়েসওভার (Gemini TTS + Fallback)
 # ==========================================
 def get_media_duration(filepath):
     cmd = [
@@ -315,45 +319,106 @@ def get_media_duration(filepath):
     out = subprocess.check_output(cmd, text=True).strip()
     return float(out)
 
-async def synthesize_bangla_voice(text, voice_name, output_mp3):
-    for attempt in range(3):
+def synthesize_gemini_tts(text, voice_name, voice_persona, output_wav):
+    """গুগল জেমিনি স্টুডিও TTS ব্যবহার করে আবেগী, গম্ভীর ও ন্যাচারাল বাংলা ভয়েস তৈরি করে"""
+    if not GEMINI_API_KEY:
+        return False
+
+    style_prompt = (
+        f"Speak the following Bengali text aloud as a {voice_persona}. "
+        "Use natural Bangladeshi Bengali pronunciation, deep emotion, calm gravity, "
+        "gentle pauses at commas, and expressive pitch variation. Do not sound robotic. "
+        "Speak ONLY the Bengali text below:\n\n"
+        f"{text}"
+    )
+
+    tts_models = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"]
+    for model_name in tts_models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
+        payload = {
+            "contents": [{"parts": [{"text": style_prompt}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {
+                    "voiceConfig": {
+                        "prebuiltVoiceConfig": {"voiceName": voice_name}
+                    }
+                }
+            }
+        }
         try:
-            communicate = edge_tts.Communicate(text, voice_name, rate="-5%", pitch="-2Hz")
-            await communicate.save(output_mp3)
-            if os.path.exists(output_mp3) and os.path.getsize(output_mp3) > 1000:
-                return True
+            r = requests.post(url, json=payload, timeout=45)
+            if r.status_code == 200:
+                parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                for part in parts:
+                    inline = part.get("inlineData") or part.get("inline_data")
+                    if inline and inline.get("data"):
+                        audio_bytes = base64.b64decode(inline["data"])
+                        if len(audio_bytes) < 1000:
+                            continue
+                        # যদি WAV হেডার থাকে সরাসরি সেভ, নাহলে 24kHz 16-bit PCM হিসেবে WAV বানানো
+                        if audio_bytes[:4] == b"RIFF":
+                            with open(output_wav, "wb") as f:
+                                f.write(audio_bytes)
+                        else:
+                            with wave.open(output_wav, "wb") as wf:
+                                wf.setnchannels(1)
+                                wf.setsampwidth(2)
+                                wf.setframerate(24000)
+                                wf.writeframes(audio_bytes)
+                        print(f"Synthesized studio voice ({voice_name}) via {model_name}")
+                        return True
+            else:
+                print(f"Gemini TTS error ({model_name}): {r.status_code} - {r.text[:180]}")
         except Exception as e:
-            print(f"TTS attempt {attempt+1} failed:", e)
-            await asyncio.sleep(2)
+            print(f"Gemini TTS exception ({model_name}):", e)
+        time.sleep(1.5)
     return False
 
+async def synthesize_fallback_edge_tts(text, is_female, output_wav):
+    voice = "bn-BD-NabanitaNeural" if is_female else "bn-BD-PradeepNeural"
+    tmp_mp3 = output_wav.replace(".wav", ".mp3")
+    communicate = edge_tts.Communicate(text, voice, rate="-7%", pitch="-3Hz")
+    await communicate.save(tmp_mp3)
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", tmp_mp3, "-ar", "24000", "-ac", "1", output_wav],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+
 async def build_voiceover_segments(script, state):
-    v_idx = state.get("voice_index", 0) % len(BANGLA_VOICES)
-    voice_name = BANGLA_VOICES[v_idx]
-    state["voice_index"] = (v_idx + 1) % len(BANGLA_VOICES)
-    print("Using Bangla Voice:", voice_name)
+    v_idx = state.get("voice_index", 0) % len(GEMINI_STUDIO_VOICES)
+    voice_name, voice_persona = GEMINI_STUDIO_VOICES[v_idx]
+    state["voice_index"] = (v_idx + 1) % len(GEMINI_STUDIO_VOICES)
+    is_female = voice_name in ("Aoede", "Kore")
+    print(f"Selected Studio Voice: {voice_name} ({voice_persona})")
 
     spoken_segments = [
         script["hook"],
-        f"প্রথমত, {script['points'][0]}",
-        f"দ্বিতীয়ত, {script['points'][1]}",
-        f"তৃতীয়ত, {script['points'][2]}",
-        script["cta"]
+        f"এক। {script['points'][0]}",
+        f"দুই। {script['points'][1]}",
+        f"তিন। {script['points'][2]}",
+        script["closing"]
     ]
 
     seg_files = []
-    timings = []
-    current_t = 0.0
+    durations = []
 
     for i, text in enumerate(spoken_segments):
-        mp3_path = f"vo_seg_{i}.mp3"
-        ok = await synthesize_bangla_voice(text, voice_name, mp3_path)
+        wav_path = f"vo_seg_{i}.wav"
+        ok = synthesize_gemini_tts(text, voice_name, voice_persona, wav_path)
         if not ok:
-            raise RuntimeError(f"Failed to synthesize Bangla TTS for segment {i}")
-        dur = get_media_duration(mp3_path)
-        timings.append((current_t, current_t + dur))
-        current_t += dur
-        seg_files.append(mp3_path)
+            print(f"Falling back to edge-tts for segment {i}...")
+            await synthesize_fallback_edge_tts(text, is_female, wav_path)
+
+        # প্রতিটি স্লাইডের মাঝে ০.৩৫ সেকেন্ডের স্বাভাবিক নিঃশ্বাসের বিরতি যোগ করা
+        padded_wav = f"vo_pad_{i}.wav"
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", wav_path, "-af", "apad=pad_dur=0.35", "-ar", "24000", "-ac", "1", padded_wav],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        dur = get_media_duration(padded_wav)
+        durations.append(dur)
+        seg_files.append(padded_wav)
 
     with open("vo_list.txt", "w", encoding="utf-8") as f:
         for sf in seg_files:
@@ -363,7 +428,7 @@ async def build_voiceover_segments(script, state):
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "vo_list.txt", "-c:a", "aac", "-b:a", "128k", "full_voice.m4a"],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
-    return "full_voice.m4a", timings, current_t
+    return "full_voice.m4a", durations, sum(durations)
 
 def prepare_soft_bg_music(duration_sec, state, output_audio="soft_bgm.m4a"):
     chosen_track = pick_next_local_media(MUSIC_DIR, ["mp3", "wav", "m4a", "aac", "ogg"], state, "music_index")
@@ -380,7 +445,7 @@ def prepare_soft_bg_music(duration_sec, state, output_audio="soft_bgm.m4a"):
     return output_audio
 
 # ==========================================
-# ৬. পর্দার ওভারলে (৫টি আলাদা স্লাইড) ও ফটোকার্ড রেন্ডারার
+# ৬. টাইপিং-স্টাইল (Word-by-Word) ওভারলে জেনারেটর
 # ==========================================
 DRISHTYKON_EYE_SVG = """
 <div style="display:flex; flex-direction:column; align-items:center;">
@@ -395,117 +460,170 @@ DRISHTYKON_EYE_SVG = """
 
 FONT_IMPORT = "<link href='https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@600;700&family=Noto+Serif+Bengali:wght@600;700&family=Tiro+Bangla&display=swap' rel='stylesheet'>"
 
-async def render_5_reel_slides(script, theme, font_obj):
+async def render_typing_overlay_sequence(script, durations, theme, font_obj):
+    """ভয়েসওভারের সাথে তাল মিলিয়ে শব্দে শব্দে (Typing-style) স্বচ্ছ PNG ফ্রেম তৈরি করে"""
     f_css = font_obj["css"]
     v_sz = font_obj["v_size"]
     bn_nums = ["১", "২", "৩"]
 
-    slide_htmls = []
-
-    # স্লাইড ০: আকর্ষণীয় হুক (প্রথম ৩-৪ সেকেন্ড)
-    slide_htmls.append(f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
+    base_html = f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
     <style>
       * {{ margin:0; padding:0; box-sizing:border-box; }}
-      body {{ width:1080px; height:1920px; background:transparent; font-family:{f_css}; color:#fff; display:flex; flex-direction:column; justify-content:space-between; padding:120px 70px 230px 70px; }}
+      body {{
+        width:1080px; height:1920px; background:transparent;
+        font-family:{f_css}; color:#fff;
+        display:flex; flex-direction:column; justify-content:space-between;
+        padding:125px 72px 235px 72px;
+      }}
       .top {{ display:flex; justify-content:space-between; align-items:center; }}
-      .cat {{ background:rgba(0,0,0,0.7); border:2px solid {theme['primary']}; color:{theme['primary']}; padding:10px 30px; border-radius:40px; font-size:30px; font-weight:700; }}
-      .center {{ text-align:center; background:rgba(0,0,0,0.68); border:3px solid {theme['primary']}; border-radius:36px; padding:65px 45px; box-shadow:0 20px 60px rgba(0,0,0,0.8); }}
-      .hook-tag {{ display:inline-block; background:#e63946; color:#fff; padding:8px 32px; border-radius:30px; font-size:30px; font-weight:700; margin-bottom:28px; }}
-      .hook-txt {{ font-size:{v_sz+8}px; font-weight:700; line-height:1.38; color:{theme['primary']}; text-shadow:0 4px 18px rgba(0,0,0,0.95); }}
-      .bot {{ text-align:center; font-size:30px; font-weight:700; color:#ffffff; text-shadow:0 3px 12px rgba(0,0,0,0.98); }}
+      .cat {{
+        background:rgba(0,0,0,0.62); border:2px solid {theme['primary']}; color:{theme['primary']};
+        padding:10px 28px; border-radius:40px; font-size:28px; font-weight:700;
+      }}
+      .mini-hook {{
+        max-width:740px; background:rgba(0,0,0,0.62); border-left:6px solid {theme['primary']};
+        padding:12px 22px; border-radius:12px; font-size:26px; font-weight:700; color:{theme['primary']};
+      }}
+      .center-wrap {{
+        text-align:center;
+        padding:55px 40px;
+        background:radial-gradient(circle, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 100%);
+        border-radius:36px;
+      }}
+      .num-badge {{
+        display:inline-block; width:96px; height:96px; line-height:96px; border-radius:50%;
+        background:{theme['primary']}; color:#111; font-size:50px; font-weight:700;
+        margin-bottom:32px; box-shadow:0 8px 25px rgba(0,0,0,0.65);
+      }}
+      .typing-text {{
+        font-size:{v_sz}px; font-weight:700; line-height:1.48;
+        color:#ffffff; text-shadow:0 5px 22px rgba(0,0,0,0.98), 0 2px 6px rgba(0,0,0,0.98);
+      }}
+      .hook-text {{
+        font-size:{v_sz+6}px; font-weight:700; line-height:1.4;
+        color:{theme['primary']}; text-shadow:0 5px 22px rgba(0,0,0,0.98);
+      }}
+      .active-word {{ color:{theme['primary']}; }}
+      .cursor {{ color:{theme['accent']}; font-weight:700; margin-left:4px; }}
+      .bot {{
+        text-align:center; font-size:26px; font-weight:700; color:rgba(255,255,255,0.85);
+        letter-spacing:1px; text-shadow:0 3px 12px rgba(0,0,0,0.98);
+      }}
     </style></head><body>
-      <div class="top"><div class="cat">✦ {script['category']}</div>{DRISHTYKON_EYE_SVG}</div>
-      <div class="center">
-        <div class="hook-tag">অবশ্যই জানুন</div>
-        <div class="hook-txt">{script['hook']}</div>
+      <div class="top">
+        <div id="top-left" class="cat">✦ {script['category']}</div>
+        {DRISHTYKON_EYE_SVG}
       </div>
-      <div class="bot">শেষ পর্যন্ত শুনুন 🎧 • দৃষ্টিকোণ</div>
-    </body></html>""")
-
-    # স্লাইড ১, ২, ৩: একেকটি পয়েন্ট বড় ও স্পষ্টভাবে
-    for i in range(3):
-        slide_htmls.append(f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
-        <style>
-          * {{ margin:0; padding:0; box-sizing:border-box; }}
-          body {{ width:1080px; height:1920px; background:transparent; font-family:{f_css}; color:#fff; display:flex; flex-direction:column; justify-content:space-between; padding:120px 70px 230px 70px; }}
-          .top {{ display:flex; justify-content:space-between; align-items:center; }}
-          .mini-hook {{ max-width:740px; background:rgba(0,0,0,0.68); border-left:6px solid {theme['primary']}; padding:14px 24px; border-radius:14px; font-size:28px; font-weight:700; color:{theme['primary']}; }}
-          .center {{ text-align:center; background:rgba(0,0,0,0.66); border-radius:36px; padding:60px 48px; border:2px solid rgba(255,255,255,0.22); box-shadow:0 20px 55px rgba(0,0,0,0.75); }}
-          .num-circle {{ width:110px; height:110px; line-height:110px; border-radius:50%; background:{theme['primary']}; color:#111; font-size:56px; font-weight:700; margin:0 auto 34px auto; box-shadow:0 8px 25px rgba(0,0,0,0.6); }}
-          .pt-txt {{ font-size:{v_sz+2}px; font-weight:700; line-height:1.45; color:#ffffff; text-shadow:0 4px 16px rgba(0,0,0,0.95); }}
-          .bot {{ text-align:center; font-size:28px; font-weight:700; color:rgba(255,255,255,0.92); text-shadow:0 3px 12px rgba(0,0,0,0.98); }}
-        </style></head><body>
-          <div class="top"><div class="mini-hook">{script['hook']}</div>{DRISHTYKON_EYE_SVG}</div>
-          <div class="center">
-            <div class="num-circle">{bn_nums[i]}</div>
-            <div class="pt-txt">“{script['points'][i]}”</div>
-          </div>
-          <div class="bot">ফলো করুন: দৃষ্টিকোণ ❤️</div>
-        </body></html>""")
-
-    # স্লাইড ৪: কমেন্ট ট্রিগার (CTA)
-    slide_htmls.append(f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
-    <style>
-      * {{ margin:0; padding:0; box-sizing:border-box; }}
-      body {{ width:1080px; height:1920px; background:transparent; font-family:{f_css}; color:#fff; display:flex; flex-direction:column; justify-content:space-between; padding:120px 70px 230px 70px; }}
-      .top {{ display:flex; justify-content:space-between; align-items:center; }}
-      .cat {{ background:rgba(0,0,0,0.7); border:2px solid {theme['primary']}; color:{theme['primary']}; padding:10px 30px; border-radius:40px; font-size:30px; font-weight:700; }}
-      .center {{ text-align:center; background:rgba(0,0,0,0.72); border:3px solid {theme['accent']}; border-radius:36px; padding:65px 45px; }}
-      .cta-txt {{ font-size:{v_sz+2}px; font-weight:700; line-height:1.45; color:{theme['primary']}; margin-bottom:36px; }}
-      .btn-pill {{ display:inline-block; background:{theme['primary']}; color:#111; padding:16px 46px; border-radius:50px; font-size:34px; font-weight:700; }}
-      .bot {{ text-align:center; font-size:30px; font-weight:700; color:#ffffff; text-shadow:0 3px 12px rgba(0,0,0,0.98); }}
-    </style></head><body>
-      <div class="top"><div class="cat">✦ আপনার মতামত</div>{DRISHTYKON_EYE_SVG}</div>
-      <div class="center">
-        <div class="cta-txt">{script['cta']}</div>
-        <div class="btn-pill">কমেন্টে জানান 👇</div>
+      <div class="center-wrap">
+        <div id="badge-slot"></div>
+        <div id="text-slot" class="typing-text"></div>
       </div>
-      <div class="bot">নতুন ভিডিও পেতে 'দৃষ্টিকোণ' ফলো করুন 🌿</div>
-    </body></html>""")
+      <div class="bot">দৃষ্টিকোণ</div>
+    </body></html>"""
 
-    out_pngs = []
+    with open("typing_stage.html", "w", encoding="utf-8") as f:
+        f.write(base_html)
+
+    segments_info = [
+        ("hook", script["hook"], durations[0], None),
+        ("point", script["points"][0], durations[1], bn_nums[0]),
+        ("point", script["points"][1], durations[2], bn_nums[1]),
+        ("point", script["points"][2], durations[3], bn_nums[2]),
+        ("closing", script["closing"], durations[4], None)
+    ]
+
+    os.makedirs("ov_frames", exist_ok=True)
+    concat_entries = []
+    frame_counter = 0
+
     async with async_playwright() as p:
         browser = await p.chromium.launch(args=["--no-sandbox"])
         page = await browser.new_page(viewport={"width": 1080, "height": 1920})
-        for i, html in enumerate(slide_htmls):
-            h_path = f"slide_{i}.html"
-            p_path = f"ov_{i}.png"
-            with open(h_path, "w", encoding="utf-8") as f:
-                f.write(html)
-            await page.goto(f"file://{os.path.abspath(h_path)}", wait_until="networkidle")
-            await page.wait_for_timeout(500)
-            await page.screenshot(path=p_path, omit_background=True)
-            out_pngs.append(p_path)
-        await browser.close()
-    return out_pngs
+        await page.goto(f"file://{os.path.abspath('typing_stage.html')}", wait_until="networkidle")
+        await page.wait_for_timeout(600)
 
-async def build_voiced_3point_reel(script, theme, font_obj, state, output_mp4="reel_video.mp4"):
-    voice_file, timings, total_dur = await build_voiceover_segments(script, state)
-    ov_pngs = await render_5_reel_slides(script, theme, font_obj)
+        for seg_type, text, seg_dur, badge_num in segments_info:
+            words = text.split()
+            if not words:
+                continue
+
+            # প্রতিটি শব্দের দৈর্ঘ্য অনুযায়ী সময় ভাগ করা যাতে কণ্ঠস্বরের সাথে স্বাভাবিকভাবে মিলে যায়
+            typing_window = max(0.8, seg_dur - 0.55)
+            hold_tail = max(0.35, seg_dur - typing_window)
+            weights = [max(2, len(w)) for w in words]
+            total_w = sum(weights)
+
+            top_html = f'<div class="mini-hook">{script["hook"]}</div>' if seg_type == "point" else f'<div class="cat">✦ {script["category"]}</div>'
+            badge_html = f'<div class="num-badge">{badge_num}</div>' if badge_num else ''
+            txt_class = "hook-text" if seg_type == "hook" else "typing-text"
+
+            for wi in range(len(words)):
+                is_last_word = (wi == len(words) - 1)
+                prev_part = " ".join(words[:wi])
+                curr_word = words[wi]
+
+                if seg_type == "hook":
+                    display_html = f"{prev_part} {curr_word}".strip()
+                else:
+                    display_html = f'{prev_part} <span class="active-word">{curr_word}</span>'.strip()
+
+                if not is_last_word:
+                    display_html += '<span class="cursor">|</span>'
+
+                await page.evaluate(
+                    """([tHtml, bHtml, dHtml, tCls]) => {
+                        document.getElementById('top-left').outerHTML = tHtml.replace('<div ', '<div id="top-left" ');
+                        document.getElementById('badge-slot').innerHTML = bHtml;
+                        const slot = document.getElementById('text-slot');
+                        slot.className = tCls;
+                        slot.innerHTML = dHtml;
+                    }""",
+                    [top_html, badge_html, display_html, txt_class]
+                )
+
+                png_path = os.path.abspath(f"ov_frames/f_{frame_counter:04d}.png")
+                await page.screenshot(path=png_path, omit_background=True)
+                frame_counter += 1
+
+                w_dur = (weights[wi] / total_w) * typing_window
+                if is_last_word:
+                    w_dur += hold_tail
+                concat_entries.append((png_path, max(0.08, w_dur)))
+
+        await browser.close()
+
+    # FFmpeg concat ফাইল তৈরি
+    with open("overlays.txt", "w", encoding="utf-8") as f:
+        for path, dur in concat_entries:
+            f.write(f"file '{path}'\n")
+            f.write(f"duration {dur:.4f}\n")
+        if concat_entries:
+            f.write(f"file '{concat_entries[-1][0]}'\n")
+
+    return "overlays.txt"
+
+async def build_voiced_typing_reel(script, theme, font_obj, state, output_mp4="reel_video.mp4"):
+    voice_file, durations, total_dur = await build_voiceover_segments(script, state)
+    overlays_txt = await render_typing_overlay_sequence(script, durations, theme, font_obj)
     bgm_file = prepare_soft_bg_music(total_dur, state)
     bg_video = pick_next_local_media(VIDEO_DIR, ["mp4", "mov", "webm", "mkv"], state, "video_index")
 
     if not bg_video or not os.path.exists(bg_video):
         raise RuntimeError("No local video found in 'videos/' folder!")
 
-    (s0, e0), (s1, e1), (s2, e2), (s3, e3), (s4, e4) = timings
-
     video_filter = (
         f"[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
         f"eq=brightness=-0.28:contrast=1.14,setsar=1,fps=25[bg];"
-        f"[bg][1:v]overlay=0:0:enable='between(t,{s0:.2f},{e0:.2f})'[v1];"
-        f"[v1][2:v]overlay=0:0:enable='between(t,{s1:.2f},{e1:.2f})'[v2];"
-        f"[v2][3:v]overlay=0:0:enable='between(t,{s2:.2f},{e2:.2f})'[v3];"
-        f"[v3][4:v]overlay=0:0:enable='between(t,{s3:.2f},{e3:.2f})'[v4];"
-        f"[v4][5:v]overlay=0:0:enable='between(t,{s4:.2f},{e4:.2f})'[v5];"
+        f"[1:v]fps=25,format=rgba[ov];"
+        f"[bg][ov]overlay=0:0:shortest=1[v_ov];"
         f"color=c={theme['bar_col']}:s=1080x12:d={total_dur:.2f}[bar];"
-        f"[v5][bar]overlay=x='-W+(W*t/{total_dur:.2f})':y=1908:shortest=1[v_final]"
+        f"[v_ov][bar]overlay=x='-W+(W*t/{total_dur:.2f})':y=1908:shortest=1[v_final]"
     )
 
     cmd = [
         "ffmpeg", "-y",
         "-stream_loop", "-1", "-t", f"{total_dur:.2f}", "-i", bg_video,
-        "-i", ov_pngs[0], "-i", ov_pngs[1], "-i", ov_pngs[2], "-i", ov_pngs[3], "-i", ov_pngs[4],
+        "-f", "concat", "-safe", "0", "-i", overlays_txt,
         "-i", voice_file
     ]
 
@@ -513,13 +631,13 @@ async def build_voiced_3point_reel(script, theme, font_obj, state, output_mp4="r
         cmd.extend(["-i", bgm_file])
         full_filter = (
             video_filter + ";"
-            "[6:a]volume=1.35[vo];[7:a]volume=0.14[bgm];"
+            "[2:a]volume=1.35[vo];[3:a]volume=0.14[bgm];"
             "[vo][bgm]amix=inputs=2:duration=first:dropout_transition=2[a_final]"
         )
         audio_map = "[a_final]"
     else:
         full_filter = video_filter
-        audio_map = "6:a"
+        audio_map = "2:a"
 
     cmd.extend([
         "-filter_complex", full_filter,
@@ -532,6 +650,9 @@ async def build_voiced_3point_reel(script, theme, font_obj, state, output_mp4="r
     subprocess.run(cmd, check=True)
     return output_mp4
 
+# ==========================================
+# ৭. ১০০% Bait-Free ফটোকার্ড রেন্ডারার
+# ==========================================
 def extract_frame_from_local_video(state, output_path="thumb.jpg"):
     vid = pick_next_local_media(VIDEO_DIR, ["mp4", "mov", "webm", "mkv"], state, "video_index")
     if vid:
@@ -563,7 +684,7 @@ def download_relevant_image(keyword, state, output_path="thumb.jpg"):
             pass
     return extract_frame_from_local_video(state, output_path)
 
-async def render_discussion_photocard(content, theme, font_obj, thumb_path, output_img="photocard.png"):
+async def render_clean_photocard(content, theme, font_obj, thumb_path, output_img="photocard.png"):
     thumb_url = f"file://{thumb_path}" if thumb_path and os.path.exists(thumb_path) else ""
     bn_date = get_bengali_date()
     f_css = font_obj["css"]
@@ -574,24 +695,23 @@ async def render_discussion_photocard(content, theme, font_obj, thumb_path, outp
       * {{ box-sizing:border-box; margin:0; padding:0; }}
       body {{ width:1080px; height:1080px; background:#0b1120; font-family:{f_css}; position:relative; overflow:hidden; color:#fff; }}
       .full-photo {{ position:absolute; inset:0; background:url('{thumb_url}') center/cover no-repeat; opacity:0.55; }}
-      .grad-shadow {{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,0.94) 100%); }}
+      .grad-shadow {{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,0.94) 100%); }}
       .top-bar {{ position:relative; z-index:3; display:flex; justify-content:space-between; align-items:center; padding:45px 55px; }}
       .date-pill {{ font-size:26px; font-weight:700; color:{theme['badge_txt']}; background:{theme['badge_bg']}; padding:8px 24px; border-radius:30px; }}
       .bottom-content {{ position:absolute; left:65px; right:65px; bottom:70px; z-index:3; }}
-      .ask-badge {{ display:inline-block; background:#e63946; color:#ffffff; padding:10px 28px; border-radius:30px; font-size:28px; font-weight:700; margin-bottom:26px; }}
-      .main-q {{ font-size:{q_sz+4}px; font-weight:700; color:{theme['primary']}; line-height:1.38; text-shadow:0 4px 20px rgba(0,0,0,0.95); margin-bottom:26px; }}
-      .sub-q {{ font-size:32px; font-weight:700; color:#ffffff; margin-bottom:32px; }}
-      .sub-footer {{ display:flex; justify-content:space-between; align-items:center; border-top:2px solid rgba(255,255,255,0.3); padding-top:20px; }}
+      .cat-pill {{ display:inline-block; background:rgba(255,255,255,0.14); border:2px solid {theme['primary']}; color:{theme['primary']}; padding:8px 26px; border-radius:30px; font-size:26px; font-weight:700; margin-bottom:26px; }}
+      .main-q {{ font-size:{q_sz+4}px; font-weight:700; color:{theme['primary']}; line-height:1.38; text-shadow:0 4px 20px rgba(0,0,0,0.95); margin-bottom:24px; }}
+      .sub-q {{ font-size:30px; font-weight:600; color:#e5e7eb; margin-bottom:32px; }}
+      .sub-footer {{ display:flex; justify-content:space-between; align-items:center; border-top:2px solid rgba(255,255,255,0.28); padding-top:20px; }}
       .brand {{ font-size:36px; font-weight:700; color:#ffffff; }}
-      .share-txt {{ font-size:24px; color:#e5e7eb; }}
     </style></head><body>
       <div class="full-photo"></div><div class="grad-shadow"></div>
       <div class="top-bar"><div class="date-pill">{bn_date}</div>{DRISHTYKON_EYE_SVG}</div>
       <div class="bottom-content">
-        <div class="ask-badge">আপনার মতামত কী?</div>
+        <div class="cat-pill">✦ {content['category']}</div>
         <div class="main-q">“{content['question']}”</div>
         <div class="sub-q">{content['subtext']}</div>
-        <div class="sub-footer"><div class="brand">- দৃষ্টিকোণ</div><div class="share-txt">কমেন্টে জানান • ফলো করুন</div></div>
+        <div class="sub-footer"><div class="brand">- দৃষ্টিকোণ</div></div>
       </div>
     </body></html>"""
 
@@ -608,7 +728,7 @@ async def render_discussion_photocard(content, theme, font_obj, thumb_path, outp
     return output_img
 
 # ==========================================
-# ৭. ফেসবুক পেজ ও গ্রুপ পাবলিশার
+# ৮. ফেসবুক পেজ ও গ্রুপ পাবলিশার
 # ==========================================
 def share_to_facebook_groups(media_path, caption_text, is_video=False, page_post_id=None):
     if not FB_GROUP_IDS:
@@ -669,7 +789,7 @@ def post_video_to_facebook(video_path, description_text):
     raise RuntimeError("Failed to publish video to Facebook.")
 
 # ==========================================
-# ৮. মেইন রানার
+# ৯. মেইন রানার
 # ==========================================
 async def main():
     state = load_state()
@@ -684,27 +804,26 @@ async def main():
         script = generate_3point_reel_script(state, used_records)
         record_used_text(script["hook"], state)
         full_caption = (
-            f"{script['hook']} 🎧\n\n"
+            f"{script['hook']}\n\n"
             f"{script['caption']}\n\n"
-            f"👉 {script['cta']}\n\n"
-            f"✍️ দৃষ্টিকোণ\n\n"
+            f"{script['closing']}\n\n"
+            f"— দৃষ্টিকোণ\n\n"
             f"{script['hashtags']}"
         )
-        vid_out = await build_voiced_3point_reel(script, theme_obj, font_obj, state)
+        vid_out = await build_voiced_typing_reel(script, theme_obj, font_obj, state)
         post_video_to_facebook(vid_out, full_caption)
         next_type = "photo"
     else:
         content = generate_discussion_photocard_content(state, used_records)
         record_used_text(content["question"], state)
         full_caption = (
-            f"{content['question']} 🤔\n\n"
+            f"{content['question']}\n\n"
             f"{content['caption']}\n\n"
-            f"👇 আপনার মতামত কমেন্টে লিখে জানান।\n\n"
-            f"✍️ দৃষ্টিকোণ\n\n"
+            f"— দৃষ্টিকোণ\n\n"
             f"{content['hashtags']}"
         )
         thumb_path = download_relevant_image(content["img_keyword"], state, "thumb.jpg")
-        img_out = await render_discussion_photocard(content, theme_obj, font_obj, thumb_path)
+        img_out = await render_clean_photocard(content, theme_obj, font_obj, thumb_path)
         post_photo_to_facebook(img_out, full_caption)
         next_type = "video"
 
