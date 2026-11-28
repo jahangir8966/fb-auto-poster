@@ -285,7 +285,7 @@ def generate_unique_content_via_gemini(state, used_records):
 শুধুমাত্র নিচের JSON ফরম্যাটে উত্তর দিন:
 {{"quote": "...", "author": "...", "caption": "...", "img_keyword": "..."}}"""
 
-    models = ["gemini-2.5-flash", "gemini-2.0-flash"]
+    models = ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-2.5-flash-lite"]
     for attempt in range(3):
         model_name = models[attempt % len(models)]
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
