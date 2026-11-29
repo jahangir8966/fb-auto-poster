@@ -2,7 +2,7 @@
   "post_type": "photo",
   "cat_index": 2,
   "style_index": 2,
-  "theme_index": 5,
+  "theme_index": 6,
   "music_index": 9,
   "v_style_index": 0,
   "used_hashes": [
@@ -248,13 +248,14 @@
     "23af4457aa8dafadb526b003556543dc|||কাছের মানুষটি কি আসলেই আপনার ভালো চায়? জেনে নিন ৩টি লক্ষণ।",
     "ad58526cf04d3ce6b5eb560f9210ee0d|||বয়স যখন পঁচিশ পেরোয়, জীবন তখন চেনা মানুষগুলোকে ধীরে ধীরে অচেনা করে তোলে।",
     "ef6b3f9dbad9e535fa62ab594728af20|||বিশ্বাস ফাটল ধরা কাঁচের মতো, জোড়া লাগলেও সে আস্থার দাগ মুছে ফেলা কি সত্যিই সম্ভব?",
-    "902f26d2dc1bba9c02bc72863cc342ea|||প্রবাসীদের জীবনের এমন কিছু ত্যাগ থাকে, যা চোখের আড়ালেই থেকে যায়।"
+    "902f26d2dc1bba9c02bc72863cc342ea|||প্রবাসীদের জীবনের এমন কিছু ত্যাগ থাকে, যা চোখের আড়ালেই থেকে যায়।",
+    "6b01fa228d1a7a80ce696d62004ceacd|||বড় হয়ে যাওয়ার এই ভিড়ে, রূপকথার সেই দুপুরগুলো কি কেবলই হারিয়ে যাওয়া সোনালী আলো?"
   ],
   "video_index": 3,
   "topic_index": 4,
-  "photo_topic_index": 4,
+  "photo_topic_index": 5,
   "reel_topic_index": 5,
   "voice_index": 1,
-  "rotation_index": 3,
-  "layout_index": 0
+  "rotation_index": 4,
+  "layout_index": 1
 }
