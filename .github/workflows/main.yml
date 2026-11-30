@@ -32,13 +32,15 @@ jobs:
       - name: Install Python Packages & Playwright
         run: |
           pip install --upgrade pip
-          pip install requests playwright numpy edge-tts
+          pip install requests playwright edge-tts
           playwright install --with-deps chromium
 
       - name: Run Auto Poster Script
         env:
-          FB_GROUP_IDS: ${{ secrets.FB_GROUP_IDS }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FB_GROUP_IDS: ${{ secrets.FB_GROUP_IDS }}
         run: python auto_poster.py
 
       - name: Save History and State to GitHub
