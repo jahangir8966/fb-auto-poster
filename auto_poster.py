@@ -16,16 +16,17 @@ from urllib.parse import quote
 from playwright.async_api import async_playwright
 
 # ==========================================
-# ১. কনফিগারেশন, পেজ ও এআই ক্রেডেনশিয়াল
+# ১. কনফিগারেশন (১০০% নিরাপদ - GitHub Secrets থেকে নেবে)
 # ==========================================
-FB_PAGE_ID = (os.getenv("FB_PAGE_ID") or "").strip() or "1016136271582008"
-FB_ACCESS_TOKEN = (os.getenv("FB_ACCESS_TOKEN") or "").strip() or (
-    "EAATZCA36mtmYBSxBS75XdzaSw6iIY67nOgf0aStxObZA6X1vqSKwZCZBLzbidrmfeYQJzkW6h7ZCG8XBnv5vJcQg5VnmbQYFCxikuWvHfmkOCy5uSSEqgEZAu4cWTTCbE4va1zjjxTnHlx1CnyZADgJTLGnxEZC6zsa4P3txIFMAJozmcYzTYa0mc7xOmEMZCGRigXwHNgwZDZD"
-)
+FB_PAGE_ID = (os.getenv("FB_PAGE_ID") or "").strip()
+FB_ACCESS_TOKEN = (os.getenv("FB_ACCESS_TOKEN") or "").strip()
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 
-RAW_GROUP_IDS = (os.getenv("FB_GROUP_IDS") or "").strip() or ""
+RAW_GROUP_IDS = (os.getenv("FB_GROUP_IDS") or "").strip()
 FB_GROUP_IDS = [gid.strip() for gid in RAW_GROUP_IDS.split(",") if gid.strip()]
+
+if not FB_PAGE_ID or not FB_ACCESS_TOKEN:
+    raise RuntimeError("FB_PAGE_ID or FB_ACCESS_TOKEN is missing in GitHub Secrets!")
 
 HISTORY_FILE = "posted_history.txt"
 STATE_FILE = "state_tracker.json"
@@ -595,7 +596,6 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
             badge_html = f'<div class="num-badge">{badge_label}</div>' if badge_num else ''
             txt_class = "hook-text" if seg_type == "hook" else "typing-text"
 
-            # হুক অংশে ০.০০ সেকেন্ড থেকেই পুরো শিরোনাম দেখাবে যাতে ফেসবুক থাম্বনেইল সবসময় সুন্দর ও স্পষ্ট হয়
             if seg_type == "hook":
                 display_html = f'“{text}”<div class="hook-bar"></div>'
                 await page.evaluate(
@@ -614,7 +614,6 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
                 concat_entries.append((png_path, max(0.5, seg_dur)))
                 continue
 
-            # পয়েন্ট ১, ২, ৩ এবং ক্লোজিং অংশে শব্দে শব্দে টাইপিং অ্যানিমেশন চলবে
             typing_window = max(0.8, seg_dur - 0.55)
             hold_tail = max(0.35, seg_dur - typing_window)
             weights = [max(2, len(w)) for w in words]
@@ -769,7 +768,7 @@ async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_p
             <div class="cat-pill">✦ {content['category']}</div>
             <div class="main-q">“{content['question']}”</div>
             <div class="sub-q">{content['subtext']}</div>
-            <div class="brand">— দৃষ্টিকোণ</div>
+            <div class="brand">- দৃষ্টিকোণ</div>
           </div>
         </body></html>"""
     elif layout_style == 1:
@@ -819,7 +818,7 @@ async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_p
               <div class="main-q">“{content['question']}”</div>
               <div class="sub-q">{content['subtext']}</div>
             </div>
-            <div class="footer">— দৃষ্টিকোণ</div>
+            <div class="footer">- দৃষ্টিকোণ</div>
           </div>
         </body></html>"""
 
@@ -920,7 +919,7 @@ async def main():
             f"{script['hook']}\n\n"
             f"{script['caption']}\n\n"
             f"{script['closing']}\n\n"
-            f"— দৃষ্টিকোণ\n\n"
+            f"- দৃষ্টিকোণ\n\n"
             f"{script['hashtags']}"
         )
         vid_out = await build_voiced_typing_reel(script, theme_obj, font_obj, layout_idx, state)
@@ -931,7 +930,7 @@ async def main():
         full_caption = (
             f"{content['question']}\n\n"
             f"{content['caption']}\n\n"
-            f"— দৃষ্টিকোণ\n\n"
+            f"- দৃষ্টিকোণ\n\n"
             f"{content['hashtags']}"
         )
         thumb_path = download_relevant_image(content["img_keyword"], state, "thumb.jpg")
