@@ -890,8 +890,10 @@ def post_video_to_facebook(video_path, description_text):
                     vid_id = resp.json().get("id")
                     share_to_facebook_groups(video_path, description_text, is_video=True, page_post_id=vid_id)
                     return
-            except Exception:
-                pass
+                else:
+                    print(f"FB Video Upload Error ({resp.status_code}): {resp.text}")
+            except Exception as e:
+                print(f"FB Video Upload Exception: {e}")
             time.sleep(6)
     raise RuntimeError("Failed to publish video to Facebook.")
 
