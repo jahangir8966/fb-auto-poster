@@ -2,7 +2,7 @@
   "post_type": "photo",
   "cat_index": 2,
   "style_index": 2,
-  "theme_index": 6,
+  "theme_index": 7,
   "music_index": 4,
   "v_style_index": 0,
   "used_hashes": [
@@ -273,13 +273,14 @@
     "d16593e38217ffe4444589e458734239|||সবার মন জয় করতে গিয়ে নিজের অস্তিত্ব হারিয়ে ফেলা বোকামি।",
     "214ec9d274ee0a6dd3e3c82013912679|||কখনো কখনো নীরবতাই আপনার সবচেয়ে বড় শক্তি!",
     "959c2332b7ccdbf60ee0a387e5dc7a2b|||প্রিয়জনদের নিঃশব্দ দূরত্ব কি আমাদের একা থাকার আসল অর্থ শিখিয়ে দেয়?",
-    "cd57ee763eb0d223138f2125e923f75b|||মা-বাবা চলে যাওয়ার আগে তাদের জন্য কোন তিনটি কাজ করা জরুরি?"
+    "cd57ee763eb0d223138f2125e923f75b|||মা-বাবা চলে যাওয়ার আগে তাদের জন্য কোন তিনটি কাজ করা জরুরি?",
+    "70ac4e466cc96ee7162a1d988a5bb60a|||যেখানে আপনার কদর নেই, সেখানে নীরবতাই কি আত্মসম্মান রক্ষার শ্রেষ্ঠ উপায়?"
   ],
   "video_index": 5,
   "topic_index": 4,
-  "photo_topic_index": 14,
+  "photo_topic_index": 15,
   "reel_topic_index": 20,
   "voice_index": 0,
-  "rotation_index": 3,
-  "layout_index": 1
+  "rotation_index": 4,
+  "layout_index": 2
 }
