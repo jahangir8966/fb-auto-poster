@@ -2,8 +2,8 @@
   "post_type": "photo",
   "cat_index": 2,
   "style_index": 2,
-  "theme_index": 4,
-  "music_index": 7,
+  "theme_index": 5,
+  "music_index": 8,
   "v_style_index": 0,
   "used_hashes": [
     "23451e17a4f8f9ec8ecc1e038f51d4d1|||কাফেররা বলেঃ এই প্রতিশ্রুতি কবে হবে, যদি তোমরা সত্যবাদী হও?",
@@ -295,13 +295,14 @@
     "fc5088a7703cde2e7d7dec37e17dca76|||বিপদের দিনে মানুষ নিজের মুখোশটা খুলে ফেলে, নাকি ক্ষমতা হাতে পেলে তার ভেতরের আসল মানুষটি জেগে ওঠে?",
     "37a334b14395df7c071d6506c1b7a843|||চার দেওয়ালের সংসারে শান্তির মেঘ জমতে দেয় না যে ছোট ছোট অভ্যাসগুলো",
     "afca74f81cbee90fa09ec967dac39d07|||মধ্যবিত্তের জীবনে সমাজের প্রত্যাশা আর ভবিষ্যতের অনিশ্চয়তা—কোনটির ভার বেশি ভারী?",
-    "3d03842fe7feaaa3e193e1f7aa51f0d1|||কাছের মানুষটি কি আসলেই আপনার ভালো চায়? চেনার উপায়"
+    "3d03842fe7feaaa3e193e1f7aa51f0d1|||কাছের মানুষটি কি আসলেই আপনার ভালো চায়? চেনার উপায়",
+    "a486cffbca666ec64a4802b108a17879|||বয়স যখন পঁচিশ পার হয়, তখন জীবন নতুন এক অর্থ নিয়ে ধরা দেয়।"
   ],
-  "video_index": 5,
+  "video_index": 6,
   "topic_index": 4,
   "photo_topic_index": 3,
-  "reel_topic_index": 3,
-  "voice_index": 1,
-  "rotation_index": 0,
-  "layout_index": 2
+  "reel_topic_index": 4,
+  "voice_index": 2,
+  "rotation_index": 1,
+  "layout_index": 0
 }
