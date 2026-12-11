@@ -2,7 +2,7 @@
   "post_type": "photo",
   "cat_index": 2,
   "style_index": 2,
-  "theme_index": 7,
+  "theme_index": 0,
   "music_index": 4,
   "v_style_index": 0,
   "used_hashes": [
@@ -306,13 +306,14 @@
     "2fcb5a2526f9953bbe4a860a2875decc|||কিছু কথা নিজের কাছেই রাখুন, মন ভাঙার ওষুধ পরে পাওয়া যায় না।",
     "a1696d082af3c2d0cc1c61d0e48b3452|||বিদেশের মাটিতে জমানো মুদ্রার স্তূপে কি কখনো কেনা যায় প্রিয়জনদের সাথে কাটানো সাধারণ মুহূর্তগুলোর অমূল্য সুখ?",
     "baa28b8b67cef02463066976ce3ecbab|||নিজের পায়ে দাঁড়ানোর স্বপ্ন দেখলে এই বদঅভ্যাসগুলো আজই ছাড়ুন।",
-    "4c9a75dc29933efc7960c971ae76d5be|||স্কুল-কলেজ শেষে কিছু সম্পর্ক কেন অচেনা হয়ে যায়?"
+    "4c9a75dc29933efc7960c971ae76d5be|||স্কুল-কলেজ শেষে কিছু সম্পর্ক কেন অচেনা হয়ে যায়?",
+    "3ebf9c19f2469d5fa4e2352180ceef9e|||চরম অস্থিরতায় বুক যখন ভারী হয়ে আসে, তখন কোন সুনিপুণ আমলটি হৃদয়ে নামিয়ে আনে পরম প্রশান্তি?"
   ],
   "video_index": 12,
   "topic_index": 4,
-  "photo_topic_index": 7,
+  "photo_topic_index": 8,
   "reel_topic_index": 10,
   "voice_index": 0,
-  "rotation_index": 1,
-  "layout_index": 1
+  "rotation_index": 2,
+  "layout_index": 2
 }
