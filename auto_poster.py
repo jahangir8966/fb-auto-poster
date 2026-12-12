@@ -16,7 +16,7 @@ from urllib.parse import quote
 from playwright.async_api import async_playwright
 
 # ==========================================
-# ১. কনফিগারেশন (১০০% নিরাপদ - GitHub Secrets থেকে নেবে)
+# ১. কনফিগারেশন (GitHub Secrets থেকে নিরাপদে নেবে)
 # ==========================================
 FB_PAGE_ID = (os.getenv("FB_PAGE_ID") or "").strip()
 FB_ACCESS_TOKEN = (os.getenv("FB_ACCESS_TOKEN") or "").strip()
@@ -51,13 +51,13 @@ def get_bengali_date():
     return f"{day} {month}, {year}"
 
 # ==========================================
-# ২. ফন্ট, ৮টি স্ট্যান্ডার্ড কালার থিম ও স্টুডিও ভয়েস
+# ২. ফন্ট, ৮টি কালার থিম ও স্টুডিও ভয়েস
 # ==========================================
 BENGALI_FONTS = [
-    {"name": "Hind Siliguri", "css": "'Hind Siliguri', sans-serif", "q_size": 56, "v_size": 60},
-    {"name": "Noto Serif Bengali", "css": "'Noto Serif Bengali', serif", "q_size": 54, "v_size": 58},
-    {"name": "Tiro Bangla", "css": "'Tiro Bangla', serif", "q_size": 56, "v_size": 60},
-    {"name": "Mina", "css": "'Mina', sans-serif", "q_size": 54, "v_size": 58}
+    {"name": "Hind Siliguri", "css": "'Hind Siliguri', sans-serif", "q_size": 56, "v_size": 58},
+    {"name": "Noto Serif Bengali", "css": "'Noto Serif Bengali', serif", "q_size": 54, "v_size": 56},
+    {"name": "Tiro Bangla", "css": "'Tiro Bangla', serif", "q_size": 56, "v_size": 58},
+    {"name": "Mina", "css": "'Mina', sans-serif", "q_size": 54, "v_size": 56}
 ]
 
 VIBRANT_THEMES = [
@@ -79,39 +79,33 @@ GEMINI_STUDIO_VOICES = [
 ]
 
 # ==========================================
-# ৩. ৫০টি একদম নতুন টপিক (৩০টি রিলস + ২০টি ফটোকার্ড)
+# ৩. ৫টি আলাদা ফরম্যাটের ভাইরাল রিলস টপিক (কোনো ৩-পয়েন্ট নয়)
 # ==========================================
-REEL_3POINT_TOPICS = [
-    ("মধ্যবিত্তের বাস্তবতা", "মধ্যবিত্ত ঘরের বড় ছেলেদের যে ৩টি নীরব কষ্ট কেউ কখনো বুঝতে পারে না"),
-    ("পারিবারিক বন্ধন", "সংসারে শান্তি ধরে রাখার ৩টি সহজ নিয়ম যা অনেকেই মানতে ভুলে যায়"),
-    ("মানব চরিত্র", "যে ৩টি লক্ষণ দেখলে বোঝা যায় কাছের মানুষটি আসলেই আপনার ভালো চায়"),
-    ("জীবনের উপলব্ধি", "বয়স ২৫ পার হওয়ার পর জীবনের যে ৩টি কঠিন সত্য মানুষ বুঝতে শুরু করে"),
-    ("প্রবাস জীবন", "প্রবাসী মানুষদের যে ৩টি ত্যাগ দেশে থাকা অনেকেই কখনো জানতে পারে না"),
-    ("ইসলামিক জীবনবোধ", "মানসিক অশান্তি দূর করার ৩টি কার্যকরী ইসলামিক অভ্যাস"),
-    ("পারিবারিক বন্ধন", "বিয়ের পর একজন মেয়ের জীবনের যে ৩টি পরিবর্তন কেউ মুখে বলে না"),
-    ("মানব চরিত্র", "যে ৩টি ব্যক্তিগত কথা কখনোই কাউকে বিশ্বাস করে বলা উচিত নয়"),
-    ("কর্মজীবন ও স্বপ্ন", "নিজের পায়ে দাঁড়াতে চাইলে যে ৩টি অভ্যাস আজই বদলানো জরুরি"),
-    ("সময় ও পরিবর্তন", "স্কুল-কলেজ ছাড়ার পর বন্ধুত্বের যে ৩টি পরিবর্তন আমাদের নীরবে ভাবায়"),
-    ("পারিবারিক বন্ধন", "বৃদ্ধ বয়সে মা-বাবার যে ৩টি ছোট চাহিদা সন্তানের বোঝা উচিত"),
-    ("জীবনের উপলব্ধি", "জীবনে বারবার ঠকা থেকে বাঁচতে যে ৩টি শিক্ষা মনে রাখা দরকার"),
-    ("মধ্যবিত্তের বাস্তবতা", "অভাবের দিনে মানুষের যে ৩টি আসল রূপ চোখের সামনে ভেসে ওঠে"),
-    ("ইসলামিক জীবনবোধ", "রিজিকে বরকত বাড়ানোর ৩টি সহজ ও সুন্দর আমল"),
-    ("জীবনের উপলব্ধি", "রাগের মাথায় কখনো যে ৩টি কাজ করা উচিত নয়"),
-    ("মানসিক প্রশান্তি", "রাতে ঘুমানোর আগে যে ৩টি চিন্তা মন থেকে ঝেড়ে ফেলা উচিত"),
-    ("সম্পর্কের যত্ন", "স্বামী-স্ত্রীর সম্পর্কে ভালোবাসা টিকিয়ে রাখার ৩টি ছোট অভ্যাস"),
-    ("সমাজ ও বাস্তবতা", "মানুষের মন জয় করার চেয়েও যে ৩টি বিষয় জীবনে বেশি জরুরি"),
-    ("আত্মসম্মান", "নিজের আত্মসম্মান ধরে রাখতে যে ৩টি জায়গায় চুপ থাকা বুদ্ধিমানের কাজ"),
-    ("মা-বাবার ছায়া", "মা-বাবা বেঁচে থাকা অবস্থাতেই যে ৩টি কাজ করে রাখা উচিত"),
-    ("কর্মজীবন ও স্বপ্ন", "চাকরি বা ব্যবসায় ব্যর্থতার দিনে যে ৩টি কথা নিজেকে মনে করিয়ে দেবেন"),
-    ("ইসলামিক জীবনবোধ", "হৃদয় পরিষ্কার ও শান্ত রাখার ৩টি কুরআনিক নির্দেশনা"),
-    ("মধ্যবিত্তের বাস্তবতা", "বাবার নীরব ভালোবাসার যে ৩টি দিক আমরা বড় হওয়ার পর বুঝতে পারি"),
-    ("বন্ধুত্ব ও বিশ্বাস", "সত্যিকারের বন্ধু চেনার ৩টি সহজ পরীক্ষা"),
-    ("সময় ও পরিবর্তন", "অতীতের ভুল ভুলে সামনে এগিয়ে যাওয়ার ৩টি বাস্তব উপায়"),
-    ("মানব চরিত্র", "অহংকারী মানুষের যে ৩টি আচরণ তাকে সবার থেকে একা করে দেয়"),
-    ("পারিবারিক বন্ধন", "ভাই-বোনের সম্পর্ক আজীবন সুন্দর রাখার ৩টি সহজ সূত্র"),
-    ("জীবনের উপলব্ধি", "নিজেকে একা মনে হলে যে ৩টি কাজ মনকে হালকা করে দেয়"),
-    ("প্রবাস জীবন", "বিদেশের মাটিতে একজন প্রবাসীর যে ৩টি স্বপ্ন বুকের ভেতর জমে থাকে"),
-    ("মানসিক প্রশান্তি", "সবাইকে খুশি করার চেষ্টা বাদ দিলে জীবনের যে ৩টি সুন্দর পরিবর্তন আসে")
+REEL_DIVERSE_TOPICS = [
+    # ফরম্যাট ১: ছোট গল্প (Micro-Story)
+    ("micro_story", "ছোট গল্প", "একজন বৃদ্ধ বাবার পুরনো ঘড়ি আর তার ছেলের উপলব্ধি নিয়ে ৩০ সেকেন্ডের হৃদয়ছোঁয়া গল্প"),
+    ("psychology_fact", "মানব মনস্তত্ত্ব", "মানুষ যখন ভেতরে ভেতরে খুব ভেঙে পড়ে, তখন কেন হঠাৎ একদম চুপ হয়ে যায়"),
+    ("islamic_history", "ইসলামিক ঘটনা", "হযরত উমর (রা.)-এর রাতের অন্ধকারে প্রজাদের খোঁজ নেওয়ার একটি শিক্ষণীয় বাস্তব ঘটনা"),
+    ("myth_vs_reality", "ভুল ধারণা বনাম সত্য", "সবাই বলে সময় সব ক্ষত সারিয়ে দেয়, কিন্তু আসল সত্যটা আসলে কী"),
+    ("deep_monologue", "জীবনবোধ", "বয়স বাড়ার সাথে সাথে কেন আমাদের পছন্দের মানুষের তালিকা ছোট হয়ে আসে"),
+
+    ("micro_story", "ছোট গল্প", "বৃষ্টির দিনে একজন রিকশাচালকের সততা আর এক যাত্রীর বদলে যাওয়া দৃষ্টিভঙ্গি"),
+    ("psychology_fact", "মানব মনস্তত্ত্ব", "অতিরিক্ত চিন্তা বা ওভারথিংকিং কীভাবে নীরবে মানুষের আত্মবিশ্বাস শেষ করে দেয়"),
+    ("islamic_history", "ইসলামিক ঘটনা", "ইমাম গাজ্জালি (রহ.)-এর জীবনের একটি ছোট ঘটনা যা আমাদের ধৈর্য ও বিনয় শেখায়"),
+    ("myth_vs_reality", "ভুল ধারণা বনাম সত্য", "অনেকে মনে করে চুপ থাকা মানেই দুর্বলতা, কিন্তু বাস্তবে নীরবতার শক্তি কতটা বড়"),
+    ("deep_monologue", "জীবনবোধ", "প্রবাসের মাটিতে ঈদের দিন একা বসে থাকা একজন মানুষের মনের অব্যক্ত কথা"),
+
+    ("micro_story", "ছোট গল্প", "একজন মায়ের খালি প্লেট আর সন্তানের জন্য লুকিয়ে রাখা শেষ টুকরো খাবারের গল্প"),
+    ("psychology_fact", "মানব মনস্তত্ত্ব", "যে মানুষগুলো অন্যদের সবচেয়ে বেশি হাসায়, তারা কেন রাতে একা থাকলে সবচেয়ে বেশি কষ্ট পায়"),
+    ("islamic_history", "ইসলামিক ঘটনা", "সাহাবিদের সময়কার এক অদ্ভুত দানশীলতার ঘটনা যা আজও মানুষকে অবাক করে"),
+    ("myth_vs_reality", "ভুল ধারণা বনাম সত্য", "টাকা থাকলেই কি মানুষ সুখী হয়, নাকি মানসিক প্রশান্তির সূত্রটা অন্য কোথাও"),
+    ("deep_monologue", "জীবনবোধ", "যখন নিজের সবচেয়ে কাছের মানুষটিও আপনাকে ভুল বোঝে, তখনকার নীরব অনুভূতি"),
+
+    ("micro_story", "ছোট গল্প", "একজন স্কুল শিক্ষকের একটি সাধারণ কথা কীভাবে এক ব্যর্থ ছাত্রের জীবন বদলে দিয়েছিল"),
+    ("psychology_fact", "মানব মনস্তত্ত্ব", "কেন আমরা আমাদের সবচেয়ে প্রিয় মানুষগুলোর সাথেই সবচেয়ে বেশি অভিমান করি"),
+    ("islamic_history", "ইসলামিক ঘটনা", "বিপদের সময় আল্লাহর ওপর ভরসা বা তাওয়াক্কুলের একটি অনুপ্রেরণাদায়ক ঐতিহাসিক ঘটনা"),
+    ("myth_vs_reality", "ভুল ধারণা বনাম সত্য", "সবাইকে খুশি রাখা কি ভালো মানুষের লক্ষণ, নাকি নিজের সাথে সবচেয়ে বড় অবিচার"),
+    ("deep_monologue", "জীবনবোধ", "মধ্যবিত্ত ঘরের বড় ছেলের পকেটের হিসাব আর মুখের হাসির পেছনের অজানা গল্প")
 ]
 
 PHOTO_REFLECTION_TOPICS = [
@@ -130,25 +124,17 @@ PHOTO_REFLECTION_TOPICS = [
     ("পারিবারিক বন্ধন", "যৌথ পরিবারে বড় হওয়ার সবচেয়ে সুন্দর দিকটি কী?"),
     ("জীবনের শিক্ষা", "জীবনের কোন কঠিন অভিজ্ঞতাটি আপনাকে সবচেয়ে বেশি বদলে দিয়েছে?"),
     ("আত্মসম্মান", "যেখানে আপনার গুরুত্ব নেই, সেখান থেকে নীরবে সরে আসাই কি সবচেয়ে ভালো সিদ্ধান্ত?"),
-    ("ইসলামিক জীবনবোধ", "অল্পতেই সন্তুষ্ট থাকার গুণটি অর্জন করতে পারলে জীবন কতটা সহজ হয়ে যেত?"),
-    ("মধ্যবিত্তের বাস্তবতা", "নিজের শখ বিসর্জন দিয়ে পরিবারের মুখে হাসি ফোটানোর আনন্দ কি অন্য কিছুর সাথে তুলনা হয়?"),
-    ("সময় ও পরিবর্তন", "পুরনো দিনের চিঠি আর আজকের মেসেজের মধ্যে অনুভূতির পার্থক্য কতটুকু?"),
-    ("মানব চরিত্র", "অন্যের সাফল্যে মন থেকে খুশি হতে পারা মানুষ আজকাল এত কম কেন?"),
-    ("মানসিক প্রশান্তি", "সবাইকে জবাব না দিয়ে নিজের কাজে মন দেওয়া কি জীবনের সেরা উত্তর?")
+    ("ইসলামিক জীবনবোধ", "অল্পতেই সন্তুষ্ট থাকার গুণটি অর্জন করতে পারলে জীবন কতটা সহজ হয়ে যেত?")
 ]
 
 CATEGORY_HASHTAGS = {
-    "মধ্যবিত্তের বাস্তবতা": ["#মধ্যবিত্ত", "#মধ্যবিত্তের_গল্প", "#বাস্তব_জীবন", "#অনুভূতি", "#দৃষ্টিকোণ"],
-    "মধ্যবিত্তের গল্প": ["#মধ্যবিত্ত", "#জীবনের_গল্প", "#বাস্তবতা", "#অনুভূতি", "#দৃষ্টিকোণ"],
-    "পারিবারিক বন্ধন": ["#পরিবার", "#সুখী_সংসার", "#আপনজন", "#পারিবারিক_গল্প", "#দৃষ্টিকোণ"],
+    "ছোট গল্প": ["#ছোট_গল্প", "#অনুপ্রেরণা", "#বাস্তব_গল্প", "#বাংলা_গল্প", "#দৃষ্টিকোণ"],
+    "মানব মনস্তত্ত্ব": ["#মানব_মনস্তত্ত্ব", "#সাইকোলজি", "#অজানা_তথ্য", "#জীবনবোধ", "#দৃষ্টিকোণ"],
+    "ইসলামিক ঘটনা": ["#ইসলামিক_ঘটনা", "#ইসলামিক_গল্প", "#শিক্ষণীয়", "#তাওয়াক্কুল", "#দৃষ্টিকোণ"],
+    "ভুল ধারণা বনাম সত্য": ["#বাস্তবতা", "#জীবনের_সত্য", "#দৃষ্টিভঙ্গি", "#উপলব্ধি", "#দৃষ্টিকোণ"],
+    "জীবনবোধ": ["#জীবনবোধ", "#অনুভূতি", "#মানসিক_শান্তি", "#বাস্তব_জীবন", "#দৃষ্টিকোণ"],
     "পারিবারিক ভাবনা": ["#পরিবার", "#সংসারের_বাস্তবতা", "#আপনজন", "#ভাবনা", "#দৃষ্টিকোণ"],
-    "মানব চরিত্র": ["#মানব_চরিত্র", "#বাস্তবতা", "#জীবনের_শিক্ষা", "#আত্মসম্মান", "#দৃষ্টিকোণ"],
-    "জীবনের উপলব্ধি": ["#জীবনের_উপলব্ধি", "#মানসিক_শান্তি", "#বাস্তব_সত্য", "#জীবনবোধ", "#দৃষ্টিকোণ"],
-    "প্রবাস জীবন": ["#প্রবাসী", "#প্রবাস_জীবন", "#পরিশ্রম", "#পরিবার", "#দৃষ্টিকোণ"],
-    "ইসলামিক জীবনবোধ": ["#ইসলামিক_জীবনবোধ", "#তাওয়াক্কুল", "#ধৈর্য", "#মানসিক_প্রশান্তি", "#দৃষ্টিকোণ"],
-    "কর্মজীবন ও স্বপ্ন": ["#স্বপ্ন_ও_দায়িত্ব", "#সাফল্য", "#আত্মউন্নয়ন", "#পরিশ্রম", "#দৃষ্টিকোণ"],
-    "সময় ও পরিবর্তন": ["#সময়ের_পরিবর্তন", "#স্মৃতি", "#বন্ধুত্ব", "#জীবনের_গল্প", "#দৃষ্টিকোণ"],
-    "মানসিক প্রশান্তি": ["#মানসিক_প্রশান্তি", "#শান্তি", "#জীবনবোধ", "#অনুপ্রেরণা", "#দৃষ্টিকোণ"]
+    "মধ্যবিত্তের গল্প": ["#মধ্যবিত্ত", "#জীবনের_গল্প", "#বাস্তবতা", "#অনুভূতি", "#দৃষ্টিকোণ"]
 }
 
 # ==========================================
@@ -192,14 +178,13 @@ def pick_next_local_media(folder, extensions, state, state_key):
     idx = state.get(state_key, 0) % len(files)
     chosen = files[idx]
     state[state_key] = (idx + 1) % len(files)
-    print(f"Selected {state_key} [{idx + 1}/{len(files)}]: {chosen}")
     return os.path.abspath(chosen)
 
 def fetch_live_fb_history():
     texts = []
     endpoints = [
-        f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/posts?fields=message&limit=80&access_token={FB_ACCESS_TOKEN}",
-        f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/videos?fields=description&limit=80&access_token={FB_ACCESS_TOKEN}"
+        f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/posts?fields=message&limit=50&access_token={FB_ACCESS_TOKEN}",
+        f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/videos?fields=description&limit=50&access_token={FB_ACCESS_TOKEN}"
     ]
     for url in endpoints:
         try:
@@ -232,14 +217,11 @@ def record_used_text(main_text, state):
     state["used_hashes"] = used_list[-500:]
 
 def build_hashtags(cat_name):
-    tags = CATEGORY_HASHTAGS.get(cat_name, ["#জীবনের_উপলব্ধি", "#বাস্তব_কথা", "#অনুপ্রেরণা", "#দৃষ্টিকোণ"])
+    tags = CATEGORY_HASHTAGS.get(cat_name, ["#জীবনবোধ", "#বাস্তব_কথা", "#অনুপ্রেরণা", "#দৃষ্টিকোণ"])
     return " ".join(tags)
 
-def clean_point_prefix(text):
-    return re.sub(r'^(প্রথমত|দ্বিতীয়ত|তৃতীয়ত|এক|দুই|তিন|[১২৩123])[\s,।:\-\.]*', '', text.strip()).strip()
-
 # ==========================================
-# ৫. Gemini AI (১০০% Bait-Free স্ক্রিপ্ট ও ফটোকার্ড)
+# ৫. Gemini AI (৫টি ভিন্ন ফরম্যাট + দৃশ্য অনুযায়ী AI ছবির প্রম্পট)
 # ==========================================
 def call_gemini_json(prompt):
     if not GEMINI_API_KEY:
@@ -250,7 +232,7 @@ def call_gemini_json(prompt):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 1.05, "responseMimeType": "application/json"}
+            "generationConfig": {"temperature": 1.0, "responseMimeType": "application/json"}
         }
         try:
             r = requests.post(url, json=payload, timeout=30)
@@ -259,57 +241,87 @@ def call_gemini_json(prompt):
                 raw = re.sub(r'^```json\s*|\s*```$', '', raw).strip()
                 print(f"Gemini script received via {model_name}")
                 return json.loads(raw)
-            else:
-                print(f"Gemini error ({model_name}): {r.status_code}")
         except Exception as e:
             print(f"Gemini attempt {attempt+1} failed:", e)
         time.sleep(2)
     return None
 
-def generate_3point_reel_script(state, used_records):
-    idx = state.get("reel_topic_index", 0) % len(REEL_3POINT_TOPICS)
-    cat_name, topic_idea = REEL_3POINT_TOPICS[idx]
-    state["reel_topic_index"] = (idx + 1) % len(REEL_3POINT_TOPICS)
+def generate_diverse_reel_script(state, used_records):
+    idx = state.get("reel_topic_index", 0) % len(REEL_DIVERSE_TOPICS)
+    fmt_type, cat_name, topic_idea = REEL_DIVERSE_TOPICS[idx]
+    state["reel_topic_index"] = (idx + 1) % len(REEL_DIVERSE_TOPICS)
 
-    recent_list = "\n".join([f"- {rec.split('|||')[-1][:75]}" for rec in used_records[-40:]]) or "কোনোটিই নয়"
+    recent_list = "\n".join([f"- {rec.split('|||')[-1][:75]}" for rec in used_records[-30:]]) or "কোনোটিই নয়"
 
-    prompt = f"""আপনি বাংলাদেশের জনপ্রিয় ফেসবুক পেজ 'দৃষ্টিকোণ'-এর একজন অত্যন্ত রুচিশীল ও আবেগী বাংলা গল্পকথক।
-ক্যাটাগরি: {cat_name}
+    format_instructions = {
+        "micro_story": "এটি একটি ৩০ সেকেন্ডের হৃদয়ছোঁয়া ছোট গল্প। কোনো নম্বর বা লিস্ট থাকবে না। ৩টি দৃশ্যে গল্পটি এগিয়ে যাবে এবং শেষে একটি গভীর উপলব্ধি থাকবে।",
+        "psychology_fact": "এটি একটি চমকপ্রদ মানব মনস্তত্ত্ব বা অজানা ফ্যাক্ট। ৩টি দৃশ্যে সহজ ও আগ্রহ জাগানো ভাষায় এর আসল কারণ ব্যাখ্যা করবেন।",
+        "islamic_history": "এটি একটি শিক্ষণীয় ইসলামিক বা ঐতিহাসিক ছোট ঘটনা। অত্যন্ত শ্রদ্ধার সাথে ও আবেগ দিয়ে ৩টি দৃশ্যে ঘটনাটি বর্ণনা করবেন।",
+        "myth_vs_reality": "এটি প্রচলিত ভুল ধারণা বনাম আসল সত্য। প্রথম দৃশ্যে মানুষের ভুল ধারণা, দ্বিতীয় দৃশ্যে আসল সত্য এবং তৃতীয় দৃশ্যে এর বাস্তব শিক্ষা তুলে ধরবেন।",
+        "deep_monologue": "এটি কোনো লিস্ট নয়, বরং জীবনের গভীর অনুভূতি নিয়ে ৩টি দৃশ্যে সাজানো একটি আবেগী ও কাব্যিক কথোপকথন।"
+    }
+
+    prompt = f"""আপনি বাংলাদেশের জনপ্রিয় ফেসবুক পেজ 'দৃষ্টিকোণ'-এর একজন অত্যন্ত দক্ষ বাংলা গল্পকথক ও কন্টেন্ট ক্রিয়েটর।
+ফরম্যাট: {cat_name} ({format_instructions[fmt_type]})
 বিষয়: {topic_idea}
 
-একটি ২৫ থেকে ৩০ সেকেন্ডের ভয়েসওভার রিলসের জন্য নিচের নিয়ম মেনে সম্পূর্ণ নতুন বাংলা স্ক্রিপ্ট লিখুন:
-১. hook: প্রথম ৩ সেকেন্ডে দর্শকের মন ছুঁয়ে যাওয়ার মতো গভীর ও আকর্ষণীয় শিরোনাম (সর্বোচ্চ ৮-১২ শব্দ)।
-২. points: ঠিক ৩টি সংক্ষিপ্ত ও হৃদয়ছোঁয়া বাস্তবমুখী পয়েন্ট। প্রতিটি পয়েন্ট ১০ থেকে ১৫ শব্দের মধ্যে হবে এবং সহজ স্বাভাবিক বাংলায় লিখবেন। পয়েন্টের শুরুতে "প্রথমত", "দ্বিতীয়ত", "১." বা "এক" লিখবেন না, সরাসরি মূল কথাটি লিখুন।
-৩. closing: শেষের জন্য ১ বাক্যের একটি গভীর ও ভাবনা জাগানো খোলামেলা প্রশ্ন বা উপলব্ধি। ("এটা কি শুধুই... নাকি...?" এই ধরনের কাঠামো ব্যবহার করবেন না)।
-৪. কঠোর নিষেধাজ্ঞা (Bait-Free): স্ক্রিপ্ট বা ক্যাপশনের কোথাও "কমেন্ট করুন", "কমেন্টে জানান", "১, ২, ৩ লিখুন", "শেয়ার করুন", "লাইক দিন" বা "ফলো করুন" জাতীয় কোনো শব্দ ভুলেও ব্যবহার করবেন না।
-৫. caption: ফেসবুক পোস্টের জন্য ২ লাইনের শান্ত ও গভীর অনুভূতিমূলক ক্যাপশন।
-৬. নিচের সম্প্রতি ব্যবহৃত শিরোনামগুলোর সাথে যেন মিল না থাকে:
+একটি ২৫ থেকে ৩৫ সেকেন্ডের ভাইরাল রিলসের জন্য নিচের নিয়মে স্ক্রিপ্ট ও প্রতিটি দৃশ্যের জন্য ইংরেজি ইমেজ প্রম্পট লিখুন:
+১. hook: প্রথম ৩ সেকেন্ডে দর্শকের কৌতূহল জাগানোর মতো শক্তিশালী শিরোনাম (৭-১২ শব্দ)।
+২. hook_visual: হুক অংশের ব্যাকগ্রাউন্ডের জন্য সিনেম্যাটিক, মুডি ইংরেজি ইমেজ প্রম্পট (কোনো টেক্সট থাকবে না)।
+৩. scenes: ঠিক ৩টি দৃশ্যের লিস্ট। প্রতিটি দৃশ্যে থাকবে:
+   - text: ১১ থেকে ১৬ শব্দের মধ্যে সাবলীল, আবেগী ও স্বাভাবিক বাংলা বাক্য (কোনো ১, ২, ৩ নম্বর বা 'প্রথমত' লিখবেন না)।
+   - visual: ওই বাক্যের ভাবের সাথে মিলে যাওয়া একটি সুন্দর, সিনেম্যাটিক ইংরেজি ইমেজ প্রম্পট (যেমন: "elderly Bangladeshi father holding an old wristwatch in warm evening light, cinematic photography, no text")।
+৪. closing: শেষের জন্য ১ বাক্যের গভীর উপলব্ধি বা স্বাভাবিক খোলামেলা প্রশ্ন।
+5. closing_visual: শেষ দৃশ্যের জন্য শান্ত ও সিনেম্যাটিক ইংরেজি ইমেজ প্রম্পট।
+৬. caption: ফেসবুকে দেওয়ার জন্য ২ লাইনের রুচিশীল ক্যাপশন।
+৭. কঠোর নিয়ম: কোথাও "কমেন্ট করুন", "শেয়ার করুন", "ফলো করুন" বা "এটা কি শুধুই... নাকি...?" ধরনের বাক্য ব্যবহার করবেন না। কোনো এম-ড্যাশ (—) ব্যবহার করবেন না।
+৮. সম্প্রতি ব্যবহৃত শিরোনামগুলো এড়িয়ে চলুন:
 {recent_list}
 
 শুধুমাত্র এই JSON ফরম্যাটে উত্তর দিন:
-{{"hook": "...", "points": ["...", "...", "..."], "closing": "...", "caption": "..."}}"""
+{{
+  "hook": "...",
+  "hook_visual": "...",
+  "scenes": [
+    {{"text": "...", "visual": "..."}},
+    {{"text": "...", "visual": "..."}},
+    {{"text": "...", "visual": "..."}}
+  ],
+  "closing": "...",
+  "closing_visual": "...",
+  "caption": "..."
+}}"""
 
     obj = call_gemini_json(prompt)
-    if obj and isinstance(obj.get("points"), list) and len(obj["points"]) >= 3:
+    if obj and isinstance(obj.get("scenes"), list) and len(obj["scenes"]) >= 3:
         return {
             "category": cat_name,
             "hook": obj["hook"].strip(),
-            "points": [clean_point_prefix(p) for p in obj["points"][:3]],
-            "closing": obj.get("closing", "জীবনের এই নীরব বাস্তবতাগুলো কি কখনো আপনার ভাবনাকে নাড়া দিয়েছে?").strip(),
+            "hook_visual": obj.get("hook_visual", "cinematic moody twilight sky over quiet city, dark aesthetic").strip(),
+            "scenes": [
+                {
+                    "text": s["text"].strip(),
+                    "visual": s.get("visual", "moody cinematic photography, dramatic lighting, no text").strip()
+                } for s in obj["scenes"][:3]
+            ],
+            "closing": obj.get("closing", "জীবনের এই ছোট উপলব্ধিগুলোই আমাদের ভেতর থেকে বদলে দেয়।").strip(),
+            "closing_visual": obj.get("closing_visual", "peaceful sunrise over calm river, cinematic photography").strip(),
             "caption": obj.get("caption", obj["hook"]).strip(),
             "hashtags": build_hashtags(cat_name)
         }
 
     return {
         "category": cat_name,
-        "hook": "জীবনে মানসিক শান্তি ধরে রাখার তিনটি সহজ উপায়",
-        "points": [
-            "অন্যের জীবনের সাথে নিজের জীবনের তুলনা করা আজই বন্ধ করে দিন।",
-            "সব তর্কে জেতার চেষ্টা না করে কখনো কখনো নীরব থাকতে শিখুন।",
-            "যা আছে তাতেই শুকরিয়া আদায় করে প্রতিদিন একটু একটু করে এগিয়ে যান।"
+        "hook": "মানুষ যখন ভেতরে ভেতরে ভেঙে পড়ে, তখন কেন হঠাৎ চুপ হয়ে যায়?",
+        "hook_visual": "lonely person looking out rainy window at night, cinematic moody lighting, no text",
+        "scenes": [
+            {"text": "মনোবিজ্ঞান বলে, অতিরিক্ত মানসিক চাপ মানুষের কথা বলার আগ্রহ কেড়ে নেয়।", "visual": "quiet empty street at dusk with soft street lights, moody cinematic"},
+            {"text": "তখন মানুষ বোঝে, হাজার কথা বললেও সবাই তার অনুভূতি বুঝতে পারবে না।", "visual": "silhouette of a person standing by calm dark ocean, emotional photography"},
+            {"text": "তাই নিজেকে অযথা কষ্ট থেকে বাঁচাতেই সে নীরবতাকে নিজের ঢাল বানিয়ে নেয়।", "visual": "warm cup of tea beside a window with raindrops, peaceful dark aesthetic"}
         ],
-        "closing": "মানসিক প্রশান্তির চেয়ে বড় সম্পদ এই পৃথিবীতে আর কী হতে পারে?",
-        "caption": "অস্থির এই সময়ে একটুখানি মানসিক শান্তিই সবচেয়ে বড় আশ্রয়।",
+        "closing": "নীরবতা মানেই দুর্বলতা নয়, কখনো কখনো এটাই মানুষের সবচেয়ে বড় আত্মরক্ষা।",
+        "closing_visual": "golden sunrise breaking through dark clouds, hopeful cinematic photography",
+        "caption": "সব নীরবতার পেছনেই না বলা কোনো গভীর গল্প লুকিয়ে থাকে।",
         "hashtags": build_hashtags(cat_name)
     }
 
@@ -326,8 +338,8 @@ def generate_discussion_photocard_content(state, used_records):
 ১. question: ১৫ থেকে ২২ শব্দের মধ্যে একটি স্পষ্ট ও হৃদয়ছোঁয়া বাংলা প্রশ্ন বা উপলব্ধি। ("এটা কি শুধুই... নাকি...?" কাঠামো এড়িয়ে চলুন)।
 ২. subtext: প্রশ্নটির নিচে দেওয়ার জন্য ৬-১০ শব্দের একটি শান্ত ও অর্থবহ লাইন।
 ৩. caption: ফেসবুকে দেওয়ার জন্য ২ লাইনের রুচিশীল ক্যাপশন।
-৪. কঠোর নিষেধাজ্ঞা (Bait-Free): কোথাও "কমেন্ট করুন", "কমেন্টে জানান", "শেয়ার করুন" বা "ফলো করুন" লিখবেন না।
-৫. img_keyword: ব্যাকগ্রাউন্ড ছবির জন্য ২-৩ শব্দের ইংরেজি কিওয়ার্ড।
+৪. কঠোর নিষেধাজ্ঞা: কোথাও "কমেন্ট করুন", "শেয়ার করুন" বা "ফলো করুন" লিখবেন না। কোনো এম-ড্যাশ (—) দেবেন না।
+৫. img_keyword: ব্যাকগ্রাউন্ড ছবির জন্য ৩-৫ শব্দের ইংরেজি কিওয়ার্ড।
 
 শুধুমাত্র এই JSON ফরম্যাটে উত্তর দিন:
 {{"question": "...", "subtext": "...", "caption": "...", "img_keyword": "..."}}"""
@@ -337,9 +349,9 @@ def generate_discussion_photocard_content(state, used_records):
         return {
             "category": cat_name,
             "question": obj["question"].strip(),
-            "subtext": obj.get("subtext", "সময়ের সাথে মানুষের ভাবনাগুলোও বদলে যায়।").strip(),
+            "subtext": obj.get("subtext", "সময়ের সাথে মানুষের দৃষ্টিভঙ্গিও বদলে যায়।").strip(),
             "caption": obj.get("caption", obj["question"]).strip(),
-            "img_keyword": obj.get("img_keyword", "moody sunset evening").strip(),
+            "img_keyword": obj.get("img_keyword", "moody sunset evening photography").strip(),
             "hashtags": build_hashtags(cat_name)
         }
 
@@ -410,8 +422,6 @@ def synthesize_gemini_tts(text, voice_name, voice_persona, output_wav):
                                 wf.writeframes(audio_bytes)
                         print(f"Synthesized studio voice ({voice_name}) via {model_name}")
                         return True
-            else:
-                print(f"Gemini TTS error ({model_name}): {r.status_code}")
         except Exception as e:
             print(f"Gemini TTS exception ({model_name}):", e)
         time.sleep(1.5)
@@ -436,9 +446,9 @@ async def build_voiceover_segments(script, state):
 
     spoken_segments = [
         script["hook"],
-        f"এক। {script['points'][0]}",
-        f"দুই। {script['points'][1]}",
-        f"তিন। {script['points'][2]}",
+        script["scenes"][0]["text"],
+        script["scenes"][1]["text"],
+        script["scenes"][2]["text"],
         script["closing"]
     ]
 
@@ -485,7 +495,71 @@ def prepare_soft_bg_music(duration_sec, state, output_audio="soft_bgm.m4a"):
     return output_audio
 
 # ==========================================
-# ৭. ৩টি ভিন্ন ডিজাইনের রিলস ওভারলে (স্পষ্ট থাম্বনেইল + টাইপিং অ্যানিমেশন)
+# ৭. ডায়নামিক সিন-বাই-সিন AI ব্যাকগ্রাউন্ড ভিডিও (Ken Burns Motion)
+# ==========================================
+def download_ai_scene_image(prompt_text, output_path, width=720, height=1280):
+    seed = random.randint(1000, 999999)
+    safe_prompt = quote(f"{prompt_text}, vertical 9:16, cinematic lighting, ultra realistic, dark atmospheric aesthetic, no text, no watermark")
+    urls = [
+        f"https://image.pollinations.ai/prompt/{safe_prompt}?width={width}&height={height}&seed={seed}&nologo=true",
+        f"https://picsum.photos/seed/{seed}/{width}/{height}"
+    ]
+    for u in urls:
+        try:
+            r = requests.get(u, timeout=25)
+            if r.status_code == 200 and len(r.content) > 4096:
+                with open(output_path, "wb") as f:
+                    f.write(r.content)
+                return os.path.abspath(output_path)
+        except Exception:
+            pass
+    return None
+
+def build_dynamic_bg_video(visual_prompts, durations, state, output_bg="bg_dynamic.mp4"):
+    scene_clips = []
+    for i, (v_prompt, dur) in enumerate(zip(visual_prompts, durations)):
+        img_path = f"scene_img_{i}.jpg"
+        clip_path = f"scene_clip_{i}.mp4"
+        dl = download_ai_scene_image(v_prompt, img_path)
+
+        if dl and os.path.exists(dl):
+            frames = int(dur * 25) + 5
+            # হালকা জুম-ইন ও জুম-আউট মোশন যাতে স্থির ছবির বদলে জীবন্ত ভিডিও লাগে
+            if i % 2 == 0:
+                zp = f"zoompan=z='min(zoom+0.0012,1.16)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25"
+            else:
+                zp = f"zoompan=z='if(lte(zoom,1.0),1.15,max(1.001,zoom-0.0012))':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=25"
+
+            cmd = [
+                "ffmpeg", "-y", "-loop", "1", "-i", dl,
+                "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,{zp},eq=brightness=-0.20:contrast=1.12,setsar=1",
+                "-t", f"{dur:.2f}", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", clip_path
+            ]
+            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            scene_clips.append(os.path.abspath(clip_path))
+        else:
+            fallback_vid = pick_next_local_media(VIDEO_DIR, ["mp4", "mov", "webm", "mkv"], state, "video_index")
+            if fallback_vid:
+                cmd = [
+                    "ffmpeg", "-y", "-stream_loop", "-1", "-i", fallback_vid,
+                    "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.25:contrast=1.12,setsar=1,fps=25",
+                    "-t", f"{dur:.2f}", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", clip_path
+                ]
+                subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                scene_clips.append(os.path.abspath(clip_path))
+
+    with open("bg_clips.txt", "w", encoding="utf-8") as f:
+        for sc in scene_clips:
+            f.write(f"file '{sc}'\n")
+
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "bg_clips.txt", "-c", "copy", output_bg],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    return output_bg
+
+# ==========================================
+# ৮. রিলস ওভারলে (স্পষ্ট থাম্বনেইল + শব্দে শব্দে টাইপিং)
 # ==========================================
 DRISHTYKON_EYE_SVG = """
 <div style="display:flex; flex-direction:column; align-items:center;">
@@ -503,17 +577,13 @@ FONT_IMPORT = "<link href='https://fonts.googleapis.com/css2?family=Hind+Siligur
 async def render_typing_overlay_sequence(script, durations, theme, font_obj, layout_style):
     f_css = font_obj["css"]
     v_sz = font_obj["v_size"]
-    bn_nums = ["১", "২", "৩"]
 
     if layout_style == 0:
-        center_css = "text-align:center; padding:55px 40px; background:radial-gradient(circle, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.28) 72%, rgba(0,0,0,0) 100%); border-radius:36px;"
-        badge_css = f"display:inline-block; width:96px; height:96px; line-height:96px; border-radius:50%; background:{theme['primary']}; color:{theme['badge_txt']}; font-size:50px; font-weight:700; margin-bottom:32px; box-shadow:0 8px 25px rgba(0,0,0,0.65);"
+        center_css = "text-align:center; padding:50px 42px; background:radial-gradient(circle, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 75%, rgba(0,0,0,0) 100%); border-radius:36px;"
     elif layout_style == 1:
-        center_css = f"text-align:center; padding:60px 48px; background:rgba(10,15,28,0.76); border:2px solid rgba(255,255,255,0.22); border-top:8px solid {theme['primary']}; border-radius:28px; box-shadow:0 20px 55px rgba(0,0,0,0.75);"
-        badge_css = f"display:inline-block; padding:8px 36px; border-radius:40px; background:{theme['primary']}; color:{theme['badge_txt']}; font-size:38px; font-weight:700; margin-bottom:30px;"
+        center_css = f"text-align:center; padding:54px 46px; background:rgba(10,15,28,0.68); border:2px solid rgba(255,255,255,0.2); border-top:8px solid {theme['primary']}; border-radius:28px; box-shadow:0 20px 55px rgba(0,0,0,0.7);"
     else:
-        center_css = f"text-align:left; padding:55px 50px; background:linear-gradient(90deg, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.45) 100%); border-left:10px solid {theme['primary']}; border-radius:20px;"
-        badge_css = f"display:inline-block; width:86px; height:86px; line-height:86px; text-align:center; border-radius:18px; background:{theme['primary']}; color:{theme['badge_txt']}; font-size:46px; font-weight:700; margin-bottom:28px;"
+        center_css = f"text-align:left; padding:50px 48px; background:linear-gradient(90deg, rgba(0,0,0,0.80) 0%, rgba(0,0,0,0.38) 100%); border-left:10px solid {theme['primary']}; border-radius:20px;"
 
     base_html = f"""<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8">{FONT_IMPORT}
     <style>
@@ -529,12 +599,7 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
         background:rgba(0,0,0,0.68); border:2px solid {theme['primary']}; color:{theme['primary']};
         padding:10px 28px; border-radius:40px; font-size:28px; font-weight:700;
       }}
-      .mini-hook {{
-        max-width:740px; background:rgba(0,0,0,0.68); border-left:6px solid {theme['primary']};
-        padding:12px 22px; border-radius:12px; font-size:26px; font-weight:700; color:{theme['primary']};
-      }}
       .center-wrap {{ {center_css} }}
-      .num-badge {{ {badge_css} }}
       .typing-text {{
         font-size:{v_sz}px; font-weight:700; line-height:1.48;
         color:#ffffff; text-shadow:0 5px 22px rgba(0,0,0,0.98), 0 2px 6px rgba(0,0,0,0.98);
@@ -545,7 +610,7 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
       }}
       .hook-bar {{
         width:140px; height:6px; background:{theme['accent']};
-        margin:34px auto 0 auto; border-radius:4px;
+        margin:32px auto 0 auto; border-radius:4px;
       }}
       .active-word {{ color:{theme['primary']}; }}
       .cursor {{ color:{theme['accent']}; font-weight:700; margin-left:4px; }}
@@ -555,11 +620,10 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
       }}
     </style></head><body>
       <div class="top">
-        <div id="top-left" class="cat">✦ {script['category']}</div>
+        <div class="cat">✦ {script['category']}</div>
         {DRISHTYKON_EYE_SVG}
       </div>
       <div class="center-wrap">
-        <div id="badge-slot"></div>
         <div id="text-slot" class="typing-text"></div>
       </div>
       <div class="bot">দৃষ্টিকোণ</div>
@@ -569,11 +633,11 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
         f.write(base_html)
 
     segments_info = [
-        ("hook", script["hook"], durations[0], None),
-        ("point", script["points"][0], durations[1], bn_nums[0]),
-        ("point", script["points"][1], durations[2], bn_nums[1]),
-        ("point", script["points"][2], durations[3], bn_nums[2]),
-        ("closing", script["closing"], durations[4], None)
+        ("hook", script["hook"], durations[0]),
+        ("scene", script["scenes"][0]["text"], durations[1]),
+        ("scene", script["scenes"][1]["text"], durations[2]),
+        ("scene", script["scenes"][2]["text"], durations[3]),
+        ("closing", script["closing"], durations[4])
     ]
 
     os.makedirs("ov_frames", exist_ok=True)
@@ -586,27 +650,23 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
         await page.goto(f"file://{os.path.abspath('typing_stage.html')}", wait_until="networkidle")
         await page.wait_for_timeout(600)
 
-        for seg_type, text, seg_dur, badge_num in segments_info:
+        for seg_type, text, seg_dur in segments_info:
             words = text.split()
             if not words:
                 continue
 
-            top_html = f'<div class="mini-hook">{script["hook"]}</div>' if seg_type == "point" else f'<div class="cat">✦ {script["category"]}</div>'
-            badge_label = f"পয়েন্ট {badge_num}" if (badge_num and layout_style == 1) else badge_num
-            badge_html = f'<div class="num-badge">{badge_label}</div>' if badge_num else ''
             txt_class = "hook-text" if seg_type == "hook" else "typing-text"
 
+            # প্রথম ফ্রেমে পুরো শিরোনাম দেখাবে (আকর্ষণীয় থাম্বনেইলের জন্য)
             if seg_type == "hook":
                 display_html = f'“{text}”<div class="hook-bar"></div>'
                 await page.evaluate(
-                    """([tHtml, bHtml, dHtml, tCls]) => {
-                        document.getElementById('top-left').outerHTML = tHtml.replace('<div ', '<div id="top-left" ');
-                        document.getElementById('badge-slot').innerHTML = bHtml;
+                    """([dHtml, tCls]) => {
                         const slot = document.getElementById('text-slot');
                         slot.className = tCls;
                         slot.innerHTML = dHtml;
                     }""",
-                    [top_html, badge_html, display_html, txt_class]
+                    [display_html, txt_class]
                 )
                 png_path = os.path.abspath(f"ov_frames/f_{frame_counter:04d}.png")
                 await page.screenshot(path=png_path, omit_background=True)
@@ -614,7 +674,7 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
                 concat_entries.append((png_path, max(0.5, seg_dur)))
                 continue
 
-            typing_window = max(0.8, seg_dur - 0.55)
+            typing_window = max(0.8, seg_dur - 0.50)
             hold_tail = max(0.35, seg_dur - typing_window)
             weights = [max(2, len(w)) for w in words]
             total_w = sum(weights)
@@ -624,19 +684,16 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
                 prev_part = " ".join(words[:wi])
                 curr_word = words[wi]
                 display_html = f'{prev_part} <span class="active-word">{curr_word}</span>'.strip()
-
                 if not is_last_word:
                     display_html += '<span class="cursor">|</span>'
 
                 await page.evaluate(
-                    """([tHtml, bHtml, dHtml, tCls]) => {
-                        document.getElementById('top-left').outerHTML = tHtml.replace('<div ', '<div id="top-left" ');
-                        document.getElementById('badge-slot').innerHTML = bHtml;
+                    """([dHtml, tCls]) => {
                         const slot = document.getElementById('text-slot');
                         slot.className = tCls;
                         slot.innerHTML = dHtml;
                     }""",
-                    [top_html, badge_html, display_html, txt_class]
+                    [display_html, txt_class]
                 )
 
                 png_path = os.path.abspath(f"ov_frames/f_{frame_counter:04d}.png")
@@ -659,18 +716,22 @@ async def render_typing_overlay_sequence(script, durations, theme, font_obj, lay
 
     return "overlays.txt"
 
-async def build_voiced_typing_reel(script, theme, font_obj, layout_style, state, output_mp4="reel_video.mp4"):
+async def build_dynamic_viral_reel(script, theme, font_obj, layout_style, state, output_mp4="reel_video.mp4"):
     voice_file, durations, total_dur = await build_voiceover_segments(script, state)
+
+    visual_prompts = [
+        script["hook_visual"],
+        script["scenes"][0]["visual"],
+        script["scenes"][1]["visual"],
+        script["scenes"][2]["visual"],
+        script["closing_visual"]
+    ]
+    bg_video = build_dynamic_bg_video(visual_prompts, durations, state)
     overlays_txt = await render_typing_overlay_sequence(script, durations, theme, font_obj, layout_style)
     bgm_file = prepare_soft_bg_music(total_dur, state)
-    bg_video = pick_next_local_media(VIDEO_DIR, ["mp4", "mov", "webm", "mkv"], state, "video_index")
-
-    if not bg_video or not os.path.exists(bg_video):
-        raise RuntimeError("No local video found in 'videos/' folder!")
 
     video_filter = (
-        f"[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-        f"eq=brightness=-0.28:contrast=1.14,setsar=1,fps=25[bg];"
+        f"[0:v]fps=25[bg];"
         f"[1:v]fps=25,format=rgba[ov];"
         f"[bg][ov]overlay=0:0:shortest=1[v_ov];"
         f"color=c={theme['bar_col']}:s=1080x12:d={total_dur:.2f}[bar];"
@@ -679,7 +740,7 @@ async def build_voiced_typing_reel(script, theme, font_obj, layout_style, state,
 
     cmd = [
         "ffmpeg", "-y",
-        "-stream_loop", "-1", "-t", f"{total_dur:.2f}", "-i", bg_video,
+        "-i", bg_video,
         "-f", "concat", "-safe", "0", "-i", overlays_txt,
         "-i", voice_file
     ]
@@ -708,39 +769,8 @@ async def build_voiced_typing_reel(script, theme, font_obj, layout_style, state,
     return output_mp4
 
 # ==========================================
-# ৮. ৩টি ভিন্ন ডিজাইনের ফটোকার্ড রেন্ডারার (Bait-Free)
+# ৯. ৩টি ভিন্ন ডিজাইনের ফটোকার্ড রেন্ডারার
 # ==========================================
-def extract_frame_from_local_video(state, output_path="thumb.jpg"):
-    vid = pick_next_local_media(VIDEO_DIR, ["mp4", "mov", "webm", "mkv"], state, "video_index")
-    if vid:
-        try:
-            subprocess.run(
-                ["ffmpeg", "-y", "-ss", "00:00:01", "-i", vid, "-vframes", "1", "-q:v", "2", output_path],
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-            )
-            if os.path.exists(output_path):
-                return os.path.abspath(output_path)
-        except Exception:
-            pass
-    return None
-
-def download_relevant_image(keyword, state, output_path="thumb.jpg"):
-    seed = random.randint(1000, 999999)
-    safe_prompt = quote(f"{keyword}, moody aesthetic photography, dark cinematic lighting, no text")
-    for u in [
-        f"https://image.pollinations.ai/prompt/{safe_prompt}?width=1080&height=1080&seed={seed}&nologo=true",
-        f"https://picsum.photos/seed/{seed}/1080/1080"
-    ]:
-        try:
-            r = requests.get(u, timeout=20)
-            if r.status_code == 200 and len(r.content) > 2048:
-                with open(output_path, "wb") as f:
-                    f.write(r.content)
-                return os.path.abspath(output_path)
-        except Exception:
-            pass
-    return extract_frame_from_local_video(state, output_path)
-
 async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_path, output_img="photocard.png"):
     thumb_url = f"file://{thumb_path}" if thumb_path and os.path.exists(thumb_path) else ""
     bn_date = get_bengali_date()
@@ -757,7 +787,7 @@ async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_p
           .top-bar {{ position:relative; z-index:3; display:flex; justify-content:space-between; align-items:center; padding:45px 55px; }}
           .date-pill {{ font-size:25px; font-weight:700; color:{theme['badge_txt']}; background:{theme['badge_bg']}; padding:8px 24px; border-radius:30px; }}
           .bottom-content {{ position:absolute; left:65px; right:65px; bottom:70px; z-index:3; border-left:8px solid {theme['primary']}; padding-left:34px; }}
-          .cat-pill {{ display:inline-block; color:{theme['accent']}; font-size:26px; font-weight:700; margin-bottom:18px; letter-spacing:0.5px; }}
+          .cat-pill {{ display:inline-block; color:{theme['accent']}; font-size:26px; font-weight:700; margin-bottom:18px; }}
           .main-q {{ font-size:{q_sz+4}px; font-weight:700; color:{theme['primary']}; line-height:1.38; text-shadow:0 4px 20px rgba(0,0,0,0.95); margin-bottom:22px; }}
           .sub-q {{ font-size:30px; font-weight:600; color:#e5e7eb; margin-bottom:28px; }}
           .brand {{ font-size:34px; font-weight:700; color:#ffffff; }}
@@ -835,48 +865,57 @@ async def render_clean_photocard(content, theme, font_obj, layout_style, thumb_p
     return output_img
 
 # ==========================================
-# ৯. ফেসবুক পেজ ও গ্রুপ পাবলিশার
+# ১০. অফিসিয়াল Facebook Reels API পাবলিশার (Fallback সহ)
 # ==========================================
-def share_to_facebook_groups(media_path, caption_text, is_video=False, page_post_id=None):
-    if not FB_GROUP_IDS:
-        return
-    for group_id in FB_GROUP_IDS:
-        try:
-            if not is_video:
-                url = f"https://graph.facebook.com/v19.0/{group_id}/photos"
-                with open(media_path, "rb") as f_in:
-                    r = requests.post(url, data={"caption": caption_text, "published": "true", "access_token": FB_ACCESS_TOKEN}, files={"source": f_in}, timeout=120)
+def post_reel_to_facebook(video_path, description_text):
+    """ফেসবুকের অফিসিয়াল ৩-ধাপের Reels API দিয়ে আপলোড করে যাতে রিলস ফিডে বেশি রিচ পায়"""
+    time.sleep(random.randint(3, 6))
+    file_size = os.path.getsize(video_path)
+
+    try:
+        # ধাপ ১: রিলস সেশন শুরু
+        start_url = f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/video_reels"
+        r1 = requests.post(start_url, data={"upload_phase": "start", "access_token": FB_ACCESS_TOKEN}, timeout=60)
+        if r1.status_code == 200 and r1.json().get("video_id"):
+            video_id = r1.json()["video_id"]
+            upload_url = r1.json()["upload_url"]
+
+            # ধাপ ২: ভিডিও ফাইল আপলোড
+            headers = {
+                "Authorization": f"OAuth {FB_ACCESS_TOKEN}",
+                "offset": "0",
+                "file_size": str(file_size)
+            }
+            with open(video_path, "rb") as vf:
+                r2 = requests.post(upload_url, headers=headers, data=vf, timeout=300)
+
+            if r2.status_code == 200:
+                # ধাপ ৩: রিলস পাবলিশ করা
+                r3 = requests.post(
+                    start_url,
+                    data={
+                        "upload_phase": "finish",
+                        "video_id": video_id,
+                        "video_state": "PUBLISHED",
+                        "description": description_text,
+                        "access_token": FB_ACCESS_TOKEN
+                    },
+                    timeout=120
+                )
+                if r3.status_code == 200:
+                    print(f"Published successfully via Official Facebook Reels API! ID: {video_id}")
+                    return
+                else:
+                    print(f"Reels API finish error: {r3.status_code} - {r3.text}")
             else:
-                url = f"https://graph-video.facebook.com/v19.0/{group_id}/videos"
-                with open(media_path, "rb") as f_in:
-                    r = requests.post(url, data={"description": caption_text, "published": "true", "access_token": FB_ACCESS_TOKEN}, files={"source": f_in}, timeout=240)
-            if r.status_code == 200:
-                continue
-            if page_post_id:
-                feed_url = f"https://graph.facebook.com/v19.0/{group_id}/feed"
-                post_link = f"https://www.facebook.com/{page_post_id}"
-                requests.post(feed_url, data={"message": caption_text, "link": post_link, "access_token": FB_ACCESS_TOKEN}, timeout=60)
-        except Exception:
-            pass
+                print(f"Reels API upload error: {r2.status_code} - {r2.text}")
+        else:
+            print(f"Reels API start error: {r1.status_code} - {r1.text}")
+    except Exception as e:
+        print(f"Reels API exception: {e}")
 
-def post_photo_to_facebook(image_path, caption_text):
-    time.sleep(random.randint(3, 6))
-    url = f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/photos"
-    for _ in range(3):
-        try:
-            with open(image_path, "rb") as img_f:
-                resp = requests.post(url, data={"caption": caption_text, "published": "true", "access_token": FB_ACCESS_TOKEN}, files={"source": img_f}, timeout=120)
-            if resp.status_code == 200:
-                post_id = resp.json().get("post_id") or resp.json().get("id")
-                share_to_facebook_groups(image_path, caption_text, is_video=False, page_post_id=post_id)
-                return
-        except Exception:
-            pass
-        time.sleep(5)
-    raise RuntimeError("Failed to publish photo to Facebook.")
-
-def post_video_to_facebook(video_path, description_text):
-    time.sleep(random.randint(3, 6))
+    # ব্যাকআপ: কোনো কারণে Reels API কাজ না করলে সাধারণ /videos এন্ডপয়েন্ট ব্যবহার করবে
+    print("Falling back to standard /videos endpoint...")
     endpoints = [
         f"https://graph-video.facebook.com/v19.0/{FB_PAGE_ID}/videos",
         f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/videos"
@@ -887,18 +926,34 @@ def post_video_to_facebook(video_path, description_text):
                 with open(video_path, "rb") as vid_f:
                     resp = requests.post(url, data={"description": description_text, "published": "true", "access_token": FB_ACCESS_TOKEN}, files={"source": vid_f}, timeout=300)
                 if resp.status_code == 200:
-                    vid_id = resp.json().get("id")
-                    share_to_facebook_groups(video_path, description_text, is_video=True, page_post_id=vid_id)
+                    print("Published via fallback /videos endpoint.")
                     return
                 else:
-                    print(f"FB Video Upload Error ({resp.status_code}): {resp.text}")
+                    print(f"FB Video Error ({resp.status_code}): {resp.text}")
             except Exception as e:
-                print(f"FB Video Upload Exception: {e}")
-            time.sleep(6)
-    raise RuntimeError("Failed to publish video to Facebook.")
+                print(f"FB Video Exception: {e}")
+            time.sleep(5)
+    raise RuntimeError("Failed to publish reel/video to Facebook.")
+
+def post_photo_to_facebook(image_path, caption_text):
+    time.sleep(random.randint(3, 6))
+    url = f"https://graph.facebook.com/v19.0/{FB_PAGE_ID}/photos"
+    for _ in range(3):
+        try:
+            with open(image_path, "rb") as img_f:
+                resp = requests.post(url, data={"caption": caption_text, "published": "true", "access_token": FB_ACCESS_TOKEN}, files={"source": img_f}, timeout=120)
+            if resp.status_code == 200:
+                print("Photo published successfully!")
+                return
+            else:
+                print(f"FB Photo Error ({resp.status_code}): {resp.text}")
+        except Exception as e:
+            print(f"FB Photo Exception: {e}")
+        time.sleep(5)
+    raise RuntimeError("Failed to publish photo to Facebook.")
 
 # ==========================================
-# ১০. মেইন রানার
+# ১১. মেইন রানার
 # ==========================================
 async def main():
     state = load_state()
@@ -915,7 +970,7 @@ async def main():
     print(f"Running slot {rot_idx + 1}/5 -> Type: {post_type} | Theme: {theme_obj['name']} | Layout: {layout_idx}")
 
     if post_type == "video":
-        script = generate_3point_reel_script(state, used_records)
+        script = generate_diverse_reel_script(state, used_records)
         record_used_text(script["hook"], state)
         full_caption = (
             f"{script['hook']}\n\n"
@@ -924,8 +979,8 @@ async def main():
             f"- দৃষ্টিকোণ\n\n"
             f"{script['hashtags']}"
         )
-        vid_out = await build_voiced_typing_reel(script, theme_obj, font_obj, layout_idx, state)
-        post_video_to_facebook(vid_out, full_caption)
+        vid_out = await build_dynamic_viral_reel(script, theme_obj, font_obj, layout_idx, state)
+        post_reel_to_facebook(vid_out, full_caption)
     else:
         content = generate_discussion_photocard_content(state, used_records)
         record_used_text(content["question"], state)
@@ -935,7 +990,7 @@ async def main():
             f"- দৃষ্টিকোণ\n\n"
             f"{content['hashtags']}"
         )
-        thumb_path = download_relevant_image(content["img_keyword"], state, "thumb.jpg")
+        thumb_path = download_ai_scene_image(content["img_keyword"], "thumb.jpg", width=1080, height=1080)
         img_out = await render_clean_photocard(content, theme_obj, font_obj, layout_idx, thumb_path)
         post_photo_to_facebook(img_out, full_caption)
 
