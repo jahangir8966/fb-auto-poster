@@ -2,7 +2,7 @@
   "post_type": "photo",
   "cat_index": 2,
   "style_index": 2,
-  "theme_index": 6,
+  "theme_index": 7,
   "music_index": 3,
   "v_style_index": 0,
   "used_hashes": [
@@ -321,13 +321,14 @@
     "7470a2b0fbfcf31387279163adc5777c|||কেন আমরা কেবল নিজের প্রিয় মানুষগুলোর ওপরই বেশি রাগ করি?",
     "14756ac8139f73c61d46ff476f4f1950|||যৌথ পরিবারের উঠোনে শৈশব কাটানোর চেয়ে মধুর অভিজ্ঞতা কি আর কিছু হতে পারে?",
     "1d5cc0e3c53a411986c3e3c88620bd73|||মানুষ যখন ভেতরে ভেতরে ভেঙে পড়ে, তখন কেন হঠাৎ চুপ হয়ে যায়?",
-    "cbe46e4890c46af73dc93adf549c8fcf|||সবাইকে খুশি রাখতে গিয়ে নিজের জীবনটাই কি হারিয়ে ফেলছেন?"
+    "cbe46e4890c46af73dc93adf549c8fcf|||সবাইকে খুশি রাখতে গিয়ে নিজের জীবনটাই কি হারিয়ে ফেলছেন?",
+    "27381c17273cfbc20639a0f76e030aec|||প্রিয় মানুষের আকস্মিক প্রস্থান কীভাবে বদলে দেয় আমাদের চিরচেনা আস্থার পৃথিবীকে?"
   ],
   "video_index": 0,
   "topic_index": 4,
-  "photo_topic_index": 13,
+  "photo_topic_index": 14,
   "reel_topic_index": 19,
   "voice_index": 1,
-  "rotation_index": 1,
-  "layout_index": 1
+  "rotation_index": 2,
+  "layout_index": 2
 }
